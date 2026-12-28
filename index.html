@@ -108,7 +108,7 @@ function thud(){
 const END=4.8;let it=0;
 function intro(dt){
  const was=it;it+=dt;
- if(was<.8&&it>=.8){thud();if(hum)hum.gain.value=.4}
+ if(was<.8&&it>=.8){splat(scene,x,.021,z);thud();if(hum)hum.gain.value=.4}
  if(was<3.4&&it>=3.4)step(false);
  if(was<4.1&&it>=4.1)step(false);
  let y=.25,p=.15,r=1.25,o=1;
@@ -150,14 +150,14 @@ function forest(dt,now){
  if(k>=3){drive=false}}
 
 let on=false,x=0,z=0,yaw=0,pitch=0,phase=0,amp=0,mt=null,lt=null,drag=false;
-let fast=false,tb2=false;
-try{fast=localStorage.getItem('fast')==='1';tb2=localStorage.getItem('tb2')==='1'}catch(e){}
-const keep=()=>{try{localStorage.setItem('fast',fast?'1':'0');localStorage.setItem('tb2',tb2?'1':'0')}catch(e){}};
+let fast=false;
+try{fast=localStorage.getItem('fast')==='1'}catch(e){}
+const keep=()=>{try{localStorage.setItem('fast',fast?'1':'0')}catch(e){}};
 const codeIn=document.getElementById('code'),codeMsg=document.getElementById('codeMsg');
-codeMsg.textContent=[fast&&'KV31: швидкість ×5',tb2&&'TB2: відстань до столів'].filter(Boolean).join(' · ');
+codeMsg.textContent=[fast&&'KV31: швидкість ×5'].filter(Boolean).join(' · ');
 document.getElementById('codeBtn').onclick=()=>{codeIn.style.display='block';codeIn.focus&&codeIn.focus()};
 codeIn.oninput=()=>{const word=codeIn.value.trim().toUpperCase();
- if(word==='ALL307'){codeIn.value='';codeIn.style.display='none';codeIn.blur&&codeIn.blur();cheat=!cheat;cheatBox.style.display=cheat?'flex':'none';codeMsg.textContent=cheat?'Панель подій увімкнена':'Панель подій вимкнена';return}
+ if(word==='ALL307'){codeIn.value='';codeIn.style.display='none';codeIn.blur&&codeIn.blur();cheat=!cheat;try{localStorage.setItem('all307',cheat?'1':'0')}catch(e){};cheatBox.style.display=cheat?'flex':'none';codeMsg.textContent=cheat?'Панель подій увімкнена':'Панель подій вимкнена';return}
  if(word!=='KV31')return;
  fast=!fast;keep();
  codeIn.value='';codeIn.style.display='none';codeIn.blur&&codeIn.blur();
@@ -254,6 +254,7 @@ function act(radio){
   aiming=false;hand.position.set(.2,-.18,-.45);ammo--;shootBody()||shootEye();thud();step(true);hand.rotation.x=.45;armed=false;setTimeout(()=>{if(!armed)hand.visible=false},200);return}
   if(gun===3&&nearD()){if(!opening)openDoor();return}
  if(gunAct())return;
+ if(nearW()){body.taken=true;body.roll.visible=false;wrap=.001;hand.visible=armed=false;step(false);return}
  if(nearB()){knock();return}
  if(nearD()){thud();
   if(!gun&&!floorGun.visible){let gx=x+Math.sin(yaw)*2.5,gz=z+Math.cos(yaw)*2.5;
@@ -263,7 +264,7 @@ function act(radio){
  if(radio){if(!nearR())return;mute=true;off={x,z}}else if(nearT()){ft=nearT();has=true;for(const g of lamps)g.visible=false}else if(has&&dark){lit=!lit;light()}else return;
  step(false)}
 btn.addEventListener('pointerdown',e=>{e.preventDefault();act(nearR())});
-addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyE'&&(nearR()||nearD()||end||nearS()||nearB()||armed||!has))act(nearR());else if(e.code==='KeyF'&&has)act(false)});
+addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyE'&&(nearR()||nearD()||end||nearS()||nearB()||nearW()||armed||!has))act(nearR());else if(e.code==='KeyF'&&has)act(false)});
 function power(){
  if(opening){btn.style.display='none';return}
  if(mute&&dark&&radioGone()){for(const t of desks)t.g.children.forEach((c,i)=>{if(i>4)c.visible=false});for(const t of desks)t.code.visible=true;red=true;dark=false;lit=false;if(hum)hum.gain.value=.4;thud();light();wallStart()}
@@ -278,7 +279,7 @@ function power(){
  if(!has){const m=closest(lamps,g=>g.position);for(const g of lamps)g.visible=g===m}
  if(dark&&!found){const m=closest(desks,t=>t);for(const t of desks)t.g.visible=t===m}
  if(has&&!dark&&!red&&Math.hypot(x-ft.position.x,z-ft.position.z)>limit){dark=true;if(hum)hum.gain.value=0;thud();radios();for(const t of spots)for(let i=0;i<12&&!t.seen&&desks.some(k=>Math.hypot(k.x-t.x,k.z-t.z)<70);i++)place(t);light()}
- const text=red?(shot||push||hold>0?'':gun===2&&armed?'Вистрілити':gun===1&&armed?'Прицілитися':nearG()?'Взяти пістолет (1 патрон)':nearD()?gun===3?'Відкрити двері':'Відчинити двері':''):nearR()?(mute?'Увімкнути':'Вимкнути')+' радіо (E)':nearT()?'Підібрати ліхтар (E)':nearB()?'Постукати (E)':'';
+ const text=red?(shot||push||hold>0?'':gun===2&&armed?'Вистрілити':gun===1&&armed?'Прицілитися':nearG()?'Взяти пістолет (2 патрони)':nearD()?gun===3?'Відкрити двері':'Відчинити двері':''):nearR()?(mute?'Увімкнути':'Вимкнути')+' радіо (E)':nearT()?'Підібрати ліхтар (E)':nearB()?'Постукати (E)':'';
  if(btn.textContent!==text)btn.textContent=text;
  btn.style.display=text&&on&&it>=END?'block':'none'}
 // Нескінченна стіна з дверима «Вихід»
@@ -333,7 +334,7 @@ const nearG=()=>{if(!end||gun||!floorGun.visible)return false;floorGun.getWorldP
 function gunAct(){
  if(shot||push||hold>0)return true;
  if(gun===3||gun&&!armed)return false;
- if(!gun){if(!nearG())return false;gun=1;hold=0;floorGun.visible=false;hand.visible=false;armed=false;step(false);return true}
+ if(!gun){if(!nearG())return false;ammo=2;gun=1;hold=0;floorGun.visible=false;hand.visible=false;armed=false;step(false);return true}
  if(gun===1){gun=2;hold=0;hand.position.set(0,-.1,-.4);return true}
  fire();return true}
 let wait=0;
@@ -394,7 +395,10 @@ function aimed(){
  const wx=lp.x-x,wy=lp.y-1.65,wz=lp.z-z,c=Math.cos(pitch),t=wx*-Math.sin(yaw)*c+wy*Math.sin(pitch)+wz*-Math.cos(yaw)*c;
  return t>0&&t<12&&Math.sqrt(Math.max(0,wx*wx+wy*wy+wz*wz-t*t))<.35}
 function fire(){
- if(!aimed()){hand.visible=false;startPush();push=.001;return}
+ ammo--;
+ if(!aimed()){
+  if(ammo>0){gun=1;hand.position.set(.2,-.18,-.45);thud();step(true);return}
+  hand.visible=false;startPush();push=.001;return}
  gun=3;armed=false;hand.visible=false;lockG.visible=false;thud();step(true)}
 let opening=0;
 const gap=new THREE.Mesh(new THREE.PlaneGeometry(1.4,2.4),new THREE.MeshBasicMaterial({map:wall,color:0xd8d8d8}));
@@ -404,7 +408,7 @@ function openDoor(){
  opening=.001;red=false;mute=true;light();for(const t of desks)t.code.visible=false;
  frame.visible=knob.visible=false;gap.visible=true;btn.style.display='none';if(hum)hum.gain.value=.4;if(rg)rg.gain.value=0;thud()}
 let stag=0,y0=0,x0=0,z0=0,fl=0;
-const SC=4.6,DR=4.2,busy=()=>shoved>0&&shoved<SC||stag>0&&stag<SC||sip>0&&sip<DR;
+let wrap=0;const WR=3.6,SC=4.6,DR=4.2,busy=()=>wrap>0&&wrap<WR||shoved>0&&shoved<SC||stag>0&&stag<SC||sip>0&&sip<DR;
 let shoved=0,sx=0,sz=0,sip=0,water=0,ammo=0,spots=[];
 // сцена: падаємо вперед, лежачи розвертаємося й встаємо; стіни й виходу вже немає
 function turnAway(dt){
@@ -417,7 +421,7 @@ function turnAway(dt){
  const was=stag;stag+=dt;
  const ease=(a,b)=>{const k=Math.max(0,Math.min(1,(stag-a)/(b-a)));return k*k*(3-2*k)};
  const down=Math.min(1,(stag/.6)**2),turn=ease(1.5,3),up=ease(3,SC);
- if(was<.6&&stag>=.6)thud();if(was<3.6&&stag>=3.6)step(false);if(was<4.2&&stag>=4.2)step(false);
+ if(was<.6&&stag>=.6){thud();splat(scene,x0-Math.sin(y0)*fl,.021,z0-Math.cos(y0)*fl)}if(was<3.6&&stag>=3.6)step(false);if(was<4.2&&stag>=4.2)step(false);
  x=x0-Math.sin(y0)*fl*down;z=z0-Math.cos(y0)*fl*down;
  yaw=y0+Math.PI*turn;pitch=0;
  cam.position.set(x,1.65-1.35*down*(1-up),z);
@@ -450,7 +454,7 @@ function cyl(r,len,c,x,y,z,g){return mesh(new THREE.CylinderGeometry(r,r,len,10)
 function bottle(parent){const g=new THREE.Group();parent.add(g);
  cyl(.055,.24,0x9fd0e8,0,0,0,g);cyl(.025,.06,0x9fd0e8,0,.15,0,g);cyl(.03,.03,0x2a5fd0,0,.19,0,g);return g}
 const held=bottle(cam);held.visible=false;
-const rounds=1+(Math.random()*3|0),count=panel('top:calc(64px + env(safe-area-inset-top,0px))'),dist2=panel('top:calc(112px + env(safe-area-inset-top,0px))');
+const rounds=1+(Math.random()*3|0),count=panel('top:calc(64px + env(safe-area-inset-top,0px))');
 // вода трапляється лише до червоного світла, патрони лише після нього
 function place(t){
  const an=-1.571-yaw+(Math.random()<.5?-1:1)*(1.1+Math.random()*.9),r=90+Math.random()*40;
@@ -468,8 +472,9 @@ function table(kind){
 const nearS=()=>spots.find(t=>!t.taken&&t.g.visible&&Math.hypot(x-t.x,z-t.z)<2.2);
 function take(){
  const t=nearS();if(!t)return false;
+ if(t.kind==='ammo'&&ammo>=3){queue.push('Більше 3 патронів не взяти');left=0;return true}
  t.taken=true;t.item.visible=false;step(false);
- if(t.kind==='ammo'){ammo=rounds;queue.push('Знайдено патронів: '+rounds);left=0}else{water=1;sip=.001;held.visible=true;held.position.set(.22,-.22,-.45);held.rotation.set(0,0,0)}
+ if(t.kind==='ammo'){ammo=Math.min(3,ammo+rounds);queue.push('Патронів тепер: '+ammo);left=0}else{water=1;sip=.001;held.visible=true;held.position.set(.22,-.22,-.45);held.rotation.set(0,0,0)}
  return true}
 function gulp(){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
  o.frequency.setValueAtTime(260,t);o.frequency.exponentialRampToValueAtTime(90,t+.16);
@@ -495,13 +500,12 @@ function loot(dt){
  if(opening&&stag>=SC&&!spots.some(t=>t.kind==='ammo'))table('ammo');
  const d=t=>Math.hypot(x-t.x,z-t.z);
  for(const t of spots){
+  if(t.kind==='ammo'&&t.taken&&d(t)>40){place(t);t.taken=false;t.item.visible=true;t.seen=false}
   // пропустив і не помітив: стіл з'явиться ще раз; помітив: більше не переноситься
   const gone=t.kind==='water'&&(red||opening)&&!t.taken;
   if(!gone&&!t.seen&&d(t)>170)place(t);
   t.g.visible=!gone;
   if(t.g.visible&&sees(t))t.seen=true}
- const lines=tb2?spots.filter(t=>!t.taken&&!(t.kind==='water'&&(red||opening))).map(t=>'До стола '+(t.kind==='water'?'з водою':'з патронами')+': '+Math.round(d(t))+' м'):[];
- dist2.style.whiteSpace='pre-line';dist2.textContent=lines.join('\n');dist2.style.display=lines.length?'block':'none';
  const shown=spots.filter(t=>t.g.visible);
  const only=list=>{const m=list.reduce((u,v)=>Math.hypot(x-u.position.x,z-u.position.z)<Math.hypot(x-v.position.x,z-v.position.z)?u:v);for(const g of list)g.visible=g===m};
  if(!has)only(lamps);
@@ -573,8 +577,8 @@ function goOutside(){
   for(const e of[-1.15,1.15])mesh(new THREE.CylinderGeometry(.34,.34,.24,14),0x0a0a0a,s*.86,.34,e,car).rotation.z=Math.PI/2}
  fs.children[1].visible=true;fs.children[1].material.color.setHex(0x3a2c1c);
  for(const t of moving){const p=t.position;if(Math.abs(p.x)<6&&p.z>-7)p.z-=50;if(p.z>-1)p.z-=50;if(p.x>0&&p.x<5.5&&p.z>-14)p.x+=6}
- house=car;x=-lx;z=-lz;yaw=Math.atan2(Math.sin(turned),Math.cos(turned));if(hum)hum.gain.value=0;if(rg)rg.gain.value=0;
- for(const e of[thought,far,count,dist2,btn,inv,grid])e.style.display='none';bagOpen=false}
+ splat(fs,-lx,.055,-lz);house=car;x=-lx;z=-lz;yaw=Math.atan2(Math.sin(turned),Math.cos(turned));if(hum)hum.gain.value=0;if(rg)rg.gain.value=0;
+ for(const e of[thought,far,count,btn,inv,grid])e.style.display='none';bagOpen=false}
 function walkHouse(dt){
  let f=0,s=0;
  if(on&&!ended&&!busy()){f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
@@ -582,7 +586,7 @@ function walkHouse(dt){
   if(mt){const dx=mt.x-mt.sx,dy=mt.y-mt.sy,l=Math.hypot(dx,dy);if(l>10){f=-dy/l;s=dx/l}}}
  if(on&&ended){f=1;s=0;walked+=dt;yaw*=1-Math.min(1,dt*2);pitch*=1-Math.min(1,dt*2)}
  const l=Math.hypot(f,s);
- if(l){const v=1.7*(fast&&!ended?5:1)*dt/l,sn=Math.sin(yaw),cs=Math.cos(yaw),ox=x,oz=z;
+ if(l){const v=(wrap>=WR&&!ended?4.2:1.7)*(fast&&!ended?5:1)*dt/l,sn=Math.sin(yaw),cs=Math.cos(yaw),ox=x,oz=z;
   let nx=x+(s*cs-f*sn)*v,nz=z+(-s*sn-f*cs)*v;
   // у домі ходимо по кімнаті, крізь прохід виходимо на дорогу
   const stop=(px,pz)=>pz>-.35&&(pz>7.1||Math.abs(px)>3.5||pz<.35&&Math.abs(px)>.55||furn.some(([a,b,w,d])=>Math.abs(px+a)<w+.3&&Math.abs(pz+b)<d+.3))||pz<=-.35&&Math.abs(px)>.9;
@@ -664,7 +668,7 @@ const pupT=tex(g=>{g.clearRect(0,0,256,256);const d=(r,c)=>{g.fillStyle=c;g.begi
 const PX=.9/363,doors=[],eyes=[];let sign6=null,doorWalk=0,signWalk=0,eyeWalk=0,ox6=0,oz6=0;
 const far6=(a,b)=>Math.hypot(a-x,b-z);
 const nearB=()=>doors.find(g=>far6(g.position.x,g.position.z)<2.2);
-function knock(){thud();setTimeout(thud,260);setTimeout(thud,520)}
+function knock(){thud()}
 // вільна клітинка зі стіною поруч, яку гравець зараз не бачить
 function wallSpot(angle,r0,r1){
  for(let i=0;i<20;i++){const an=angle(),r=r0+Math.random()*(r1-r0),[a,b,dx,dz]=nearWall(Math.round((x-Math.sin(an)*r)/C),Math.round((z-Math.cos(an)*r)/C));
@@ -741,8 +745,8 @@ function addBody(){
  part(box(.46,.62,.24),clothT,0,.12,0);
  for(const s of[-1,1]){part(box(.14,.78,.17),clothT,s*.13,-.56,0,s*.09);part(box(.11,.66,.12),skinT,s*.36,.08,0,s*(s<0?.35:.7))}
  part(new THREE.SphereGeometry(.2,16,12),skinT,0,.62,0);
- const eye=flat(openT,384*PX*.65,128*PX*.65),iris=flat(pupT,54*PX*.65,54*PX*.65);
- eye.position.set(0,.62,.215);iris.position.set(0,.627,.22);g.add(eye,iris);
+ const onHead=(map,r,w,h,top)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,32,16,Math.PI/2-w/2,w,top,h),new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false}));m.position.set(0,.62,0);g.add(m)};
+ onHead(openT,.202,2.3,.8,Math.PI/2-.4);onHead(pupT,.204,.32,.34,Math.PI/2-.23);
  const legs=g.children.filter(m=>m.position.y===-.56);
  body={stain,pool,g,legs,state:'fall',wait:0,up:0,path:0,goal:null,t:0,x:p.x,z:p.z};return true}
 function corpse(step6,dt){
@@ -785,17 +789,36 @@ function shootBody(){
  const near=(ly,lz,r)=>{const q=b.g.localToWorld(new THREE.Vector3(0,ly,lz)),wx=q.x-x,wy=q.y-1.65,wz=q.z-z,t=wx*vx+wy*vy+wz*vz;
   return t>0&&t<20&&Math.hypot(wx-vx*t,wy-vy*t,wz-vz*t)<r&&clearTo(q.x,q.y,q.z)};
  if(!(b.state==='lie'?near(.62,.2,.4)||near(.12,0,.45)||near(-.5,0,.45):near(.62,.22,.3)))return false;
- b.state='dead';b.pool.visible=true;b.pool.position.set(b.g.position.x,.025,b.g.position.z);b.legs.forEach(m=>m.rotation.x=0);thud();return true}
+ b.state='dead';b.pool.visible=true;b.pool.position.set(b.g.position.x,.025,b.g.position.z);b.legs.forEach(m=>m.rotation.x=0);thud();
+ const q=b.pool.position,l=far6(q.x,q.z)||1,roll=mesh(new THREE.CylinderGeometry(.09,.09,.13,16),0xeeeae0,(x-q.x)/l*.8,-(z-q.z)/l*.8,.07,b.pool);b.roll=roll;return true}
+// кров на підлозі
+function splat(parent,px,py,pz){
+ const add=(dx,dz,s)=>{const m=flat(puddle,s,s);m.rotation.set(-Math.PI/2,0,Math.random()*6);m.position.set(px+dx,py+Math.random()*.002,pz+dz);parent.add(m)};
+ add(0,0,.7);for(let i=0;i<5;i++)add((Math.random()-.5)*.8,(Math.random()-.5)*.8,.07+Math.random()*.13)}
+// Бинт: анімація перемотування голови
+const nearW=()=>!!body&&body.state==='dead'&&!body.taken&&far6(body.pool.position.x,body.pool.position.z)<2.2;
+const reel=mesh(new THREE.CylinderGeometry(.045,.045,.07,16),0xeeeae0,0,0,0,cam);reel.visible=false;
+const bands=[[0,-3,7],[1,4,6],[0,2,5],[1,-5,6]].map(([right,tilt,top])=>{const e=document.createElement('div');
+ e.style.cssText=`position:fixed;pointer-events:none;${right?'right':'left'}:-5vw;top:${top*1.6-8}vh;height:9vh;width:0;background:repeating-linear-gradient(92deg,#e9e5da 0 9px,#cfc9bb 9px 11px);transform:rotate(${tilt}deg);box-shadow:0 3px 8px rgba(0,0,0,.35)`;cv.after(e);return e});
+function bandage(dt){
+ if(wrap>0&&wrap<WR&&on){wrap=Math.min(WR,wrap+dt);if(Math.floor(wrap/.75)!==Math.floor((wrap-dt)/.75))step(false);
+  if(wrap===WR)queue.push('Голову перемотано.')}
+ const going=wrap>0&&wrap<WR,a=wrap*8.4;reel.visible=going;
+ if(going){reel.position.set(Math.cos(a)*.34,.1+Math.sin(a)*.05,-.45-Math.sin(a)*.08);reel.rotation.set(.3,0,Math.cos(a));cam.rotation.x-=.25*Math.sin(Math.PI*wrap/WR)}
+ bands.forEach((e,i)=>{const k=Math.max(0,Math.min(1,wrap/.75-i)),end=Math.max(0,(wrap-3)/(WR-3));
+  e.style.width=k*110+'vw';e.style.height=9-end*6+'vh';e.style.marginTop=-end*7+'vh'})}
 function haunt(dt){
+ bandage(dt);
+ if(nearW()&&!busy()){btn.textContent='Взяти бинт і перемотати голову (E)';btn.style.display='block'}
  const k=sign6?Math.max(0,Math.min(1,(11-far6(sign6.position.x,sign6.position.z))/8)):0;gloom.style.opacity=k*.75;
  if(sign6)for(const fl of sign6.userData.flames)fl.scale.y=1.9+Math.random()*.7;
  const step6=Math.min(1,Math.hypot(x-ox6,z-oz6));ox6=x;oz6=z;
  if(stag<SC||!on)return;
  corpse(step6,dt);
  doorWalk+=step6;signWalk+=step6;eyeWalk+=step6;
- // рідко: кожні 45 м шанс на двері, кожні 55 м шанс на символ
+ // рідко: кожні 45 м шанс на двері, кожні 150 м шанс на символ
  if(doorWalk>45){doorWalk=0;if(Math.random()<.35)addDoor()}
- if(signWalk>55){signWalk=0;if(!sign6&&Math.random()<.35)addSign()}
+ if(signWalk>150){signWalk=0;if(!sign6&&Math.random()<.2)addSign()}
  if(eyeWalk>12){eyeWalk=0;if(hunted&&Math.random()<.35)addEye(wallSpot(()=>yaw+Math.PI+(Math.random()-.5)*1.6,4,10))}
  for(const list of[doors,eyes])for(let i=list.length-1;i>=0;i--)if(far6(list[i].position.x,list[i].position.z)>70){scene.remove(list[i]);list.splice(i,1)}
  if(sign6&&far6(sign6.position.x,sign6.position.z)>70){scene.remove(sign6);sign6=null}
@@ -816,13 +839,14 @@ function toEyes(){
  on=true;menu.style.display='none';if(matchMedia('(pointer:fine)').matches)lock()}
 // Панель подій (код ALL307)
 let cheat=false;
+try{cheat=localStorage.getItem('all307')==='1'}catch(e){}
 const cheatBox=document.createElement('div');
 cheatBox.style.cssText='position:fixed;left:12px;top:calc(60px + env(safe-area-inset-top,0px));z-index:20;display:none;flex-direction:column;gap:4px;max-height:70vh;overflow:auto';
-document.body.append(cheatBox);
+document.body.append(cheatBox);if(cheat)cheatBox.style.display='flex';
 function reset(){
  audio();drive=false;it=END;on=true;menu.style.display='none';cv.style.opacity=1;
  has=true;dark=false;lit=false;red=false;mute=false;off=null;found=null;end=null;safe=null;last='';
- opening=stag=shoved=sip=water=ammo=push=still=chase=hold=gun=0;shot=armed=aiming=bagOpen=false;hunted=false;ft=lamps[0];
+ wrap=opening=stag=shoved=sip=water=ammo=push=still=chase=hold=gun=0;shot=armed=aiming=bagOpen=false;hunted=false;ft=lamps[0];
  held.visible=hand.visible=floorGun.visible=door.visible=gap.visible=false;grid.style.display='none';
  frame.visible=knob.visible=lockG.visible=true;leaf.position.set(0,1.2,.02);leaf.rotation.y=0;
  for(const g of lamps)g.visible=false;
@@ -850,12 +874,10 @@ const events=[
  ['Дім',()=>{toEnd();water=1;opening=2;const r=door.rotation.y;x=door.position.x-Math.sin(r)*2.2;z=door.position.z-Math.cos(r)*2.2;yaw=r;shoved=1.1;gap.visible=false;end.seen=true;if(!home)buildHome();goOutside();y0=yaw}],
  ['Символ і очі',()=>{empty();toEyes()}],
  ['Глухі двері',()=>{empty();addDoor();const d=doors[0];if(d)go(d.position.x,d.position.z,1.8)}],
- ['Труп зі стелі',()=>{empty();bodyWalk=58;bodyChance=1;ammo=rounds}],
- ['TB2: відстань',()=>{tb2=!tb2;keep()}]];
+ ['Труп зі стелі',()=>{empty();bodyWalk=58;bodyChance=1;ammo=rounds}]];
 function run6(i){
  const[name,fn]=events[i];
  if(house){codeMsg.textContent='З дому не повернутися: перезавантаж сторінку';return}
- if(name.startsWith('TB2')){fn();return}
  reset();fn()}
 events.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=(i+1)%10+'. '+name;
  b.style.cssText='font-size:.9rem;padding:6px 10px;text-align:left;background:rgba(0,0,0,.75);color:#e9e3a0;border:1px solid #e9e3a0;cursor:pointer';
@@ -869,14 +891,14 @@ function loop(now){
  if(house){walkHouse(dt);return}
  if(drive){if(ac&&fallT<0&&(menuT+=dt)>.56){menuT=0;step(false)}
   if(on&&fallT>=0)fallT+=dt;forest(dt,now);return}
- let f=0,s=0,run=red;
+ let f=0,s=0,run=red||wrap>=WR;
  if(on&&it>=END&&!shot&&!push&&!busy()){
   f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
   s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
   if(mt){const dx=mt.x-mt.sx,dy=mt.y-mt.sy,l=Math.hypot(dx,dy);if(l>10){f=-dy/l;s=dx/l}}
  }
  const l=Math.hypot(f,s);let moved=0;
- if(l){const v=(red?4.2:1.7)*(fast?5:1)*dt/l,sn=Math.sin(yaw),cs=Math.cos(yaw),dx=(s*cs-f*sn)*v,dz=(-s*sn-f*cs)*v,ox=x,oz=z;
+ if(l){const v=(run?4.2:1.7)*(fast?5:1)*dt/l,sn=Math.sin(yaw),cs=Math.cos(yaw),dx=(s*cs-f*sn)*v,dz=(-s*sn-f*cs)*v,ox=x,oz=z;
   if(free(x+dx,z))x+=dx;if(free(x,z+dz))z+=dz;moved=Math.hypot(x-ox,z-oz)}
  amp+=((moved>.2*dt?1:0)-amp)*Math.min(1,dt*8);
  const before=Math.floor(phase/Math.PI);
