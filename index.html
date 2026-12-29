@@ -247,6 +247,7 @@ function light(){
 let mute=false,red=false,off=null;
 const nearR=()=>!mute&&lit&&desks.some(t=>t.g.visible&&Math.hypot(x-t.x,z-t.z)<2.2);
 function act(radio){
+ if(woods){if(on){lit=!lit;step(false)}return}
  if(!on||it<END)return;
  if(busy()||take())return;
  if(gun===3&&armed&&ammo){
@@ -264,7 +265,7 @@ function act(radio){
  if(radio){if(!nearR())return;mute=true;off={x,z}}else if(nearT()){ft=nearT();has=true;for(const g of lamps)g.visible=false}else if(has&&dark){lit=!lit;light()}else return;
  step(false)}
 btn.addEventListener('pointerdown',e=>{e.preventDefault();act(nearR())});
-addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyE'&&(nearR()||nearD()||end||nearS()||nearB()||nearW()||armed||!has))act(nearR());else if(e.code==='KeyF'&&has)act(false)});
+addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyE'&&(nearR()||nearD()||end||nearS()||nearB()||nearW()||woods||armed||!has))act(nearR());else if(e.code==='KeyF'&&has)act(false)});
 function power(){
  if(opening){btn.style.display='none';return}
  if(mute&&dark&&radioGone()){for(const t of desks)t.g.children.forEach((c,i)=>{if(i>4)c.visible=false});for(const t of desks)t.code.visible=true;red=true;dark=false;lit=false;if(hum)hum.gain.value=.4;thud();light();wallStart()}
@@ -815,6 +816,7 @@ function haunt(dt){
  const step6=Math.min(1,Math.hypot(x-ox6,z-oz6));ox6=x;oz6=z;
  if(stag<SC||!on)return;
  corpse(step6,dt);
+ {outWalk+=step6;if(outWalk>90){outWalk=0;if(Math.random()<.25)blackOut()}}
  doorWalk+=step6;signWalk+=step6;eyeWalk+=step6;
  // рідко: кожні 45 м шанс на двері, кожні 150 м шанс на символ
  if(doorWalk>45){doorWalk=0;if(Math.random()<.35)addDoor()}
@@ -846,7 +848,7 @@ document.body.append(cheatBox);if(cheat)cheatBox.style.display='flex';
 function reset(){
  audio();drive=false;it=END;on=true;menu.style.display='none';cv.style.opacity=1;
  has=true;dark=false;lit=false;red=false;mute=false;off=null;found=null;end=null;safe=null;last='';
- wrap=opening=stag=shoved=sip=water=ammo=push=still=chase=hold=gun=0;shot=armed=aiming=bagOpen=false;hunted=false;ft=lamps[0];
+ wrap=opening=stag=shoved=sip=water=ammo=push=still=chase=hold=gun=0;shot=armed=aiming=bagOpen=false;hunted=false;ft=lamps[0];woods=false;outWalk=0;torchLight.style.display='none';
  held.visible=hand.visible=floorGun.visible=door.visible=gap.visible=false;grid.style.display='none';
  frame.visible=knob.visible=lockG.visible=true;leaf.position.set(0,1.2,.02);leaf.rotation.y=0;
  for(const g of lamps)g.visible=false;
@@ -874,6 +876,7 @@ const events=[
  ['Дім',()=>{toEnd();water=1;opening=2;const r=door.rotation.y;x=door.position.x-Math.sin(r)*2.2;z=door.position.z-Math.cos(r)*2.2;yaw=r;shoved=1.1;gap.visible=false;end.seen=true;if(!home)buildHome();goOutside();y0=yaw}],
  ['Символ і очі',()=>{empty();toEyes()}],
  ['Глухі двері',()=>{empty();addDoor();const d=doors[0];if(d)go(d.position.x,d.position.z,1.8)}],
+ ['Темрява і ліс',()=>{empty();blackOut()}],
  ['Труп зі стелі',()=>{empty();bodyWalk=58;bodyChance=1;ammo=rounds}]];
 function run6(i){
  const[name,fn]=events[i];
@@ -883,12 +886,59 @@ events.forEach(([name],i)=>{const b=document.createElement('button');b.textConte
  b.style.cssText='font-size:.9rem;padding:6px 10px;text-align:left;background:rgba(0,0,0,.75);color:#e9e3a0;border:1px solid #e9e3a0;cursor:pointer';
  b.onclick=()=>{b.blur&&b.blur();run6(i)};cheatBox.append(b)});
 addEventListener('keydown',e=>{if(!cheat||!on||e.repeat||!/^Digit\d$/.test(e.code))return;run6((+e.code.slice(5)+9)%10)});
+// Світло гасне, а ліхтарик переносить у ліс
+let woods=false,outWalk=0;
+const ws=new THREE.Scene();ws.background=new THREE.Color(0x02040a);ws.fog=new THREE.Fog(0x02040a,3,44);
+const wGround=mesh(new THREE.PlaneGeometry(160,160),0x07100a,0,0,0,ws),wPath=mesh(new THREE.PlaneGeometry(2,160),0x2a2014,0,.01,0,ws);
+wGround.rotation.x=wPath.rotation.x=-Math.PI/2;
+const wMoon=mesh(new THREE.SphereGeometry(3,16,16),0xdfe6f0,25,35,-90,ws);wMoon.material.fog=false;
+const G=4.5,WR2=10,TN=(2*WR2+1)**2;
+const trunks=new THREE.InstancedMesh(trunk,new THREE.MeshBasicMaterial({color:0x1c130c}),TN),crowns=new THREE.InstancedMesh(crown,new THREE.MeshBasicMaterial({color:0x10281a}),TN);
+trunks.frustumCulled=crowns.frustumCulled=false;ws.add(trunks,crowns);
+const rnd=(i,j,k)=>{const v=Math.sin(i*127.1+j*311.7+k*74.7)*43758.5453;return v-Math.floor(v)};
+let pathX=0,wCell='';
+// дерево в клітинці (або нічого: на стежці та там, де з'явився гравець)
+function treeAt(i,j){
+ const tx=(i+rnd(i,j,1)*.7)*G,tz=(j+rnd(i,j,2)*.7)*G;
+ return rnd(i,j,3)<.2||Math.abs(tx-pathX)<2.4||Math.hypot(tx,tz)<3?null:{x:tx,z:tz,s:.7+rnd(i,j,4)*.7}}
+function plant(){
+ const ci=Math.round(x/G),cj=Math.round(z/G);if(wCell===ci+','+cj)return;wCell=ci+','+cj;
+ const o=new THREE.Object3D();let n=0;
+ for(let i=ci-WR2;i<=ci+WR2;i++)for(let j=cj-WR2;j<=cj+WR2;j++){const t=treeAt(i,j);if(!t)continue;
+  o.scale.setScalar(t.s);o.position.set(t.x,t.s,t.z);o.updateMatrix();trunks.setMatrixAt(n,o.matrix);
+  o.position.y=3.6*t.s;o.updateMatrix();crowns.setMatrixAt(n,o.matrix);n++}
+ trunks.count=crowns.count=n;trunks.instanceMatrix.needsUpdate=crowns.instanceMatrix.needsUpdate=true}
+const torchLight=document.createElement('div');
+torchLight.style.cssText='position:fixed;inset:0;pointer-events:none;display:none;background:radial-gradient(circle at 50% 55%,rgba(255,240,180,.10) 0,transparent 22%,rgba(0,0,0,.82) 58%)';cv.after(torchLight);
+// світло гасне й одразу переносить у ліс; у темряві цього не видно, доки не ввімкнути ліхтарик
+function blackOut(){
+ woods=true;has=true;dark=true;lit=false;light();if(hum)hum.gain.value=0;thud();
+ hand.visible=armed=aiming=false;bagOpen=false;grid.style.display=count.style.display='none';
+ gloom.style.opacity=0;torchLight.style.display='block';cv.style.opacity=1;
+ x=z=0;pitch=0;px0=pz0=0;pathX=(Math.random()<.5?-1:1)*(20+Math.random()*20);wCell='';
+ thought.textContent='Світло згасло…';setTimeout(()=>thought.textContent='',3500)}
+function walkWoods(dt){
+ let f=0,s=0;
+ if(on){f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+  if(mt){const dx=mt.x-mt.sx,dy=mt.y-mt.sy,l=Math.hypot(dx,dy);if(l>10){f=-dy/l;s=dx/l}}}
+ const l=Math.hypot(f,s),run=wrap>=WR;
+ if(l){const v=(run?4.2:1.7)*(fast?5:1)*dt/l,sn=Math.sin(yaw),cs=Math.cos(yaw),ox=x,oz=z;
+  const open=(px,pz)=>{const i=Math.round(px/G),j=Math.round(pz/G);for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){const t=treeAt(a,b);if(t&&Math.hypot(px-t.x,pz-t.z)<.25+.2*t.s)return false}return true};
+  const nx=x+(s*cs-f*sn)*v,nz=z+(-s*sn-f*cs)*v;if(open(nx,z))x=nx;if(open(x,nz))z=nz;
+  const before=Math.floor(phase/Math.PI);phase+=Math.hypot(x-ox,z-oz)*Math.PI/(run?1.35:.95);if(Math.floor(phase/Math.PI)>before)step(run)}
+ plant();wGround.position.set(x,0,z);wPath.position.set(pathX,.01,z);wMoon.position.set(x+25,35,z-90);
+ armed=false;bag();
+ btn.textContent='Увімкнути ліхтар (F)';btn.style.display=on&&!lit&&!bagOpen?'block':'none';
+ torchLight.style.background=lit?'radial-gradient(circle at 50% 55%,rgba(255,240,180,.10) 0,transparent 22%,rgba(0,0,0,.82) 58%)':'#000';
+ fc.aspect=cam.aspect;fc.updateProjectionMatrix();fc.position.set(x,1.65-Math.abs(Math.cos(phase))*(l?.06:0),z);fc.rotation.order='YXZ';fc.rotation.set(pitch,yaw,0);
+ renderer.render(ws,fc)}
 let prev=performance.now();
 function loop(now){
  requestAnimationFrame(loop);
  const dt=Math.min((now-prev)/1000,.05);prev=now;
  gear.style.display=on?'block':'none';
  if(house){walkHouse(dt);return}
+ if(woods){walkWoods(dt);return}
  if(drive){if(ac&&fallT<0&&(menuT+=dt)>.56){menuT=0;step(false)}
   if(on&&fallT>=0)fallT+=dt;forest(dt,now);return}
  let f=0,s=0,run=red||wrap>=WR;
