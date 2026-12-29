@@ -889,14 +889,15 @@ addEventListener('keydown',e=>{if(!cheat||!on||e.repeat||!/^Digit\d$/.test(e.cod
 // Світло гасне, а ліхтарик переносить у ліс
 let woods=false,outWalk=0;
 const ws=new THREE.Scene();ws.background=new THREE.Color(0x02040a);ws.fog=new THREE.Fog(0x02040a,3,44);
-const wGround=mesh(new THREE.PlaneGeometry(160,160),0x07100a,0,0,0,ws),wPath=mesh(new THREE.PlaneGeometry(2,160),0x2a2014,0,.01,0,ws);
+const wGround=mesh(new THREE.PlaneGeometry(160,160),0x1c2b1a,0,0,0,ws),wPath=mesh(new THREE.PlaneGeometry(2,160),0x6a5236,0,.01,0,ws);
 wGround.rotation.x=wPath.rotation.x=-Math.PI/2;
 const wMoon=mesh(new THREE.SphereGeometry(3,16,16),0xdfe6f0,25,35,-90,ws);wMoon.material.fog=false;
 const G=4.5,WR2=10,TN=(2*WR2+1)**2;
-const trunks=new THREE.InstancedMesh(trunk,new THREE.MeshBasicMaterial({color:0x1c130c}),TN),crowns=new THREE.InstancedMesh(crown,new THREE.MeshBasicMaterial({color:0x10281a}),TN);
+const trunks=new THREE.InstancedMesh(trunk,new THREE.MeshBasicMaterial({color:0x553b27}),TN),crowns=new THREE.InstancedMesh(crown,new THREE.MeshBasicMaterial({color:0x2c5e36}),TN);
 trunks.frustumCulled=crowns.frustumCulled=false;ws.add(trunks,crowns);
 const rnd=(i,j,k)=>{const v=Math.sin(i*127.1+j*311.7+k*74.7)*43758.5453;return v-Math.floor(v)};
 let pathX=0,wCell='';
+const wc=new THREE.PerspectiveCamera(75,1,.05,200);wc.rotation.order='YXZ'; // окрема камера для лісу
 // дерево в клітинці (або нічого: на стежці та там, де з'явився гравець)
 function treeAt(i,j){
  const tx=(i+rnd(i,j,1)*.7)*G,tz=(j+rnd(i,j,2)*.7)*G;
@@ -929,9 +930,9 @@ function walkWoods(dt){
  plant();wGround.position.set(x,0,z);wPath.position.set(pathX,.01,z);wMoon.position.set(x+25,35,z-90);
  armed=false;bag();
  btn.textContent='Увімкнути ліхтар (F)';btn.style.display=on&&!lit&&!bagOpen?'block':'none';
- torchLight.style.background=lit?'radial-gradient(circle at 50% 55%,rgba(255,240,180,.10) 0,transparent 22%,rgba(0,0,0,.82) 58%)':'#000';
- fc.aspect=cam.aspect;fc.updateProjectionMatrix();fc.position.set(x,1.65-Math.abs(Math.cos(phase))*(l?.06:0),z);fc.rotation.order='YXZ';fc.rotation.set(pitch,yaw,0);
- renderer.render(ws,fc)}
+ torchLight.style.background=lit?'radial-gradient(circle at 50% 55%,rgba(255,240,180,.10) 0,transparent 30%,rgba(0,0,0,.92) 72%)':'#000';
+ wc.aspect=cam.aspect;wc.updateProjectionMatrix();wc.position.set(x,1.65-Math.abs(Math.cos(phase))*(l?.06:0),z);wc.rotation.set(pitch,yaw,0);
+ renderer.render(ws,wc)}
 let prev=performance.now();
 function loop(now){
  requestAnimationFrame(loop);
