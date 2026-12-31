@@ -248,7 +248,7 @@ function light(){
 let mute=false,red=false,off=null;
 const nearR=()=>!mute&&lit&&desks.some(t=>t.g.visible&&Math.hypot(x-t.x,z-t.z)<2.2);
 function act(radio){
- if(woods){if(on&&!busy())woodsAct();return}
+ if(woods){if(on&&!busy()&&!dying)woodsAct();return}
  if(!on||it<END)return;
  if(busy()||take())return;
  if(gun===3&&armed&&ammo){
@@ -460,7 +460,7 @@ const rounds=1+(Math.random()*3|0),count=panel('top:calc(64px + env(safe-area-in
 // вода трапляється лише до червоного світла, патрони лише після нього
 function place(t){
  // стіл з водою ставиться близько й попереду, щоб його було легко знайти
- const w=t.kind==='water',an=-1.571-yaw+(Math.random()<.5?-1:1)*(w?Math.random()*.5:1.1+Math.random()*.9),r=w?45+Math.random()*15:90+Math.random()*40;
+ const w=t.kind==='water',an=-1.571-yaw+(Math.random()<.5?-1:1)*(w?Math.random()*.5:1.1+Math.random()*.9),r=w?45+Math.random()*15:t.kind==='ammo'?35+Math.random()*20:90+Math.random()*40;
  const[a,b,dx,dz]=nearWall(Math.round((x+Math.cos(an)*r)/C),Math.round((z+Math.sin(an)*r)/C));
  t.x=a*C+dx*(C/2-.43);t.z=b*C+dz*(C/2-.43);t.w=dx?.4:.7;t.d=dx?.7:.4;
  t.g.position.set(t.x,0,t.z);t.g.rotation.y=Math.atan2(dx,dz)}
@@ -503,10 +503,10 @@ function loot(dt){
  if(opening&&stag>=SC&&!spots.some(t=>t.kind==='ammo'))table('ammo');
  const d=t=>Math.hypot(x-t.x,z-t.z);
  for(const t of spots){
-  if(t.kind==='ammo'&&t.taken&&d(t)>40){place(t);t.taken=false;t.item.visible=true;t.seen=false}
+  if(t.kind==='ammo'&&t.taken&&d(t)>18){place(t);t.taken=false;t.item.visible=true;t.seen=false}
   // пропустив і не помітив: стіл з'явиться ще раз; помітив: більше не переноситься
   const gone=t.kind==='water'&&(red||opening)&&!t.taken;
-  if(!gone&&!t.seen&&d(t)>(t.kind==='water'?90:170))place(t);
+  if(!gone&&!t.seen&&d(t)>(t.kind==='water'?90:t.kind==='ammo'?80:170))place(t);
   t.g.visible=!gone;
   if(t.g.visible&&sees(t))t.seen=true}
  const shown=spots.filter(t=>t.g.visible);
@@ -627,8 +627,9 @@ const ART={t:'<svg viewBox="0 0 40 40" width="100%"><rect x="5" y="16" width="20
 function items(){const list=[];
  if(has)list.push({art:ART.t,on:lit,ok:dark,why:'Зараз він не потрібен',use(){lit=!lit;light()}});
  if(gun===1||gun===2)list.push({art:ART.g,on:armed,ok:red,why:'Пістолет можна взяти лише в червоному світлі',use(){armed=!armed;if(!armed&&gun===2)gun=1;hand.position.set(.2,-.18,-.45);hand.visible=armed}});
- if(gun===3)list.push({art:ART.g,on:armed&&ammo>0,ok:ammo>0,why:'Патронів більше немає',use(){armed=!armed;aiming=false;hand.position.set(.2,-.18,-.45);hand.visible=armed}});
- if(rifle&&woods)list.push({art:ART.r,on:rifleOn,ok:true,use(){rifleOn=!rifleOn;rifleAim=false}});
+ if(gun===3)list.push({art:ART.g,on:armed&&ammo>0,ok:ammo>0,why:'Патронів більше немає',use(){armed=!armed;aiming=false;if(woods&&armed)rifleOn=rifleAim=false;hand.position.set(.2,-.18,-.45);hand.visible=armed}});
+ if(rifle&&woods)list.push({art:ART.r,on:rifleOn,ok:true,use(){rifleOn=!rifleOn;rifleAim=false;armed=aiming=false}});
+ if(woods&&binoc)list.push({art:ART.b,on:looking,ok:level>TY-.5,why:'Дивитися треба з вишки',use(){looking=!looking;armed=aiming=rifleOn=rifleAim=false}});
  return list}
 function draw(){
  const list=items();
@@ -678,7 +679,7 @@ function wallSpot(angle,r0,r1){
  for(let i=0;i<20;i++){const an=angle(),r=r0+Math.random()*(r1-r0),[a,b,dx,dz]=nearWall(Math.round((x-Math.sin(an)*r)/C),Math.round((z-Math.cos(an)*r)/C));
   if(!solid(a+dx,b+dz))continue;
   const p={x:a*C+dx*(C/2-.04),z:b*C+dz*(C/2-.04),rot:Math.atan2(-dx,-dz)};
-  if(sees(p)||far6(p.x,p.z)<3||[...doors,...eyes].some(o=>Math.hypot(o.position.x-p.x,o.position.z-p.z)<1.6))continue;
+  if(sees(p)||far6(p.x,p.z)<3||eyes.some(o=>Math.hypot(o.position.x-p.x,o.position.z-p.z)<6)||[...doors,...eyes].some(o=>Math.hypot(o.position.x-p.x,o.position.z-p.z)<1.6))continue;
   return p}
  return null}
 function addDoor(){
@@ -700,7 +701,7 @@ function crowd(cx,cz,n,look){
   if(!solid(a+dx,b+dz))continue;
   const u=(Math.random()-.5)*1.6,px=a*C+dx*(C/2-.04)+(dx?0:u),pz=b*C+dz*(C/2-.04)+(dz?0:u),py=.35+Math.random()*2.6;
   if(eyes.some(o=>Math.hypot(o.position.x-px,(o.position.y-py)*2,o.position.z-pz)<.85))continue;
-  if([...doors,...(look?[{position:look}]:[])].some(o=>py<3.2&&Math.hypot(o.position.x-px,o.position.z-pz)<1.35))continue;
+  if([...doors,...(look?[{position:look}]:[])].some(o=>Math.hypot(o.position.x-px,o.position.z-pz)<(look?1.35:6)))continue;
   addEye({x:px,z:pz,rot:Math.atan2(-dx,-dz)},py,look);m++}}
 function candles(g){
  for(let i=0;i<10;i++){const an=Math.PI/2+i*Math.PI/5,big=i%2===0,h=big?.34+Math.random()*.16:.14+Math.random()*.1,cx=Math.cos(an)*2.15,cz=Math.sin(an)*2.15;
@@ -713,6 +714,8 @@ function addSign(){
   sign6=new THREE.Group();sign6.position.set(p.x,0,p.z);sign6.userData.flames=[];scene.add(sign6);
   const blood=flat(symT,4.6,4.6);blood.rotation.x=-Math.PI/2;blood.position.y=.02;sign6.add(blood);
   candles(sign6);crowd(p.x,p.z,28);
+  const corpse6=figure(false,sign6);corpse6.rotation.order='YXZ';corpse6.rotation.set(-Math.PI/2,.9,0);corpse6.position.set(.5,.27,.3);
+  const blood7=flat(puddle,1.8,1.8);blood7.rotation.x=-Math.PI/2;blood7.position.set(.5,.05,.2);sign6.add(blood7);
   return}}
 function shootEye(){
  const c=Math.cos(pitch),vx=-Math.sin(yaw)*c,vy=Math.sin(pitch),vz=-Math.cos(yaw)*c;let hit=null,best=25;
@@ -725,7 +728,7 @@ function shootEye(){
  hunted=true;hit.userData.open=false;hit.userData.pup.visible=false;hit.userData.base.material.map=shutT}
 const gloom=document.createElement('div');gloom.style.cssText='position:fixed;inset:0;pointer-events:none;background:#8a1a14;mix-blend-mode:multiply;opacity:0';cv.after(gloom);
 // Труп із чорної плями на стелі
-let hunted=false,body=null,bodyWalk=0,bodyChance=.3;
+let ammoFound=false,hunted=false,body=null,bodyWalk=0,bodyChance=.3;
 function blots(g,colors,n,max){for(let i=0;i<n;i++){g.fillStyle=colors[i%colors.length];g.beginPath();g.arc(Math.random()*256,Math.random()*256,2+Math.random()**3*max,0,7);g.fill()}}
 const bloody=base=>tex(g=>{g.fillStyle=base;g.fillRect(0,0,256,256);blots(g,['#6e0000','#8c0505','#4a0000'],60,38);
  g.fillStyle='#700000';for(let i=0;i<14;i++)g.fillRect(Math.random()*256,Math.random()*200,3+Math.random()*6,30+Math.random()*90)});
@@ -738,7 +741,8 @@ function stainT(color){const c=document.createElement('canvas');c.width=c.height
  return new THREE.CanvasTexture(c)}
 const stainBlack=stainT('#050203'),puddle=stainT('#4d0000');
 function addBody(){
- let p=null;for(let r=9;r>=5&&!p;r--){const q={x:x-Math.sin(yaw)*r,z:z-Math.cos(yaw)*r};if(!solid(Math.round(q.x/C),Math.round(q.z/C))&&sees(q))p=q}
+ let p=null;for(let i=0;i<60&&!p;i++){const an=yaw+(Math.random()-.5)*(i<30?2.4:6.3),r=7+Math.random()*9,q={x:x-Math.sin(an)*r,z:z-Math.cos(an)*r};
+  if(!solid(Math.round(q.x/C),Math.round(q.z/C))&&!sees(q))p=q}
  if(!p)return false;
  const stain=flat(stainBlack,2.3,2.3);stain.rotation.x=Math.PI/2;stain.position.set(p.x,H-.015,p.z);
  const pool=flat(puddle,1.9,1.9);pool.rotation.x=-Math.PI/2;pool.position.set(p.x,.025,p.z);pool.visible=false;
@@ -754,14 +758,15 @@ function addBody(){
  body={stain,pool,g,legs,state:'fall',wait:0,up:0,path:0,goal:null,t:0,x:p.x,z:p.z};return true}
 function corpse(step6,dt){
  bodyWalk+=step6;
- if(!body){if(bodyWalk>60){bodyWalk=0;if(Math.random()<bodyChance&&addBody())bodyChance=.3}return}
+ if(nearS()?.kind==='ammo')ammoFound=true;
+ if(!body){if(ammoFound&&bodyWalk>60){bodyWalk=0;if(Math.random()<bodyChance&&addBody())bodyChance=.3}return}
  const b=body,p=b.g.position,d=far6(p.x,p.z);
  if(d>70){scene.remove(b.stain,b.pool,b.g);body=null;return}
- if(!b.t){if(d>4.5)return;b.g.visible=true;b.g.rotation.y=Math.atan2(x-p.x,z-p.z)+Math.PI;thud()}
+ if(!b.t){if(d>4.5||!clearTo(p.x,1,p.z))return;b.g.visible=true;b.g.rotation.y=Math.atan2(x-p.x,z-p.z)+Math.PI;thud()}
  if(b.state==='fall'){
   b.t=Math.min(1,b.t+dt/.75);const k=b.t*b.t;p.y=H+1+(.22-H-1)*k;b.g.rotation.x=-Math.PI/2*k;
   if(b.t===1){b.state='lie';b.pool.visible=true;thud();setTimeout(thud,120)}return}
- if(b.state==='lie'){if((b.wait+=dt)>4){b.state='rise';thud()}return}
+ if(b.state==='lie'){if((b.wait+=dt)>8){b.state='rise';thud()}return}
  if(b.state==='dead'){b.up=Math.max(0,b.up-dt*2)}
  if(b.state==='rise'){b.up=Math.min(1,b.up+dt/1.2);if(b.up===1){b.state='run';thud()}}
  if(b.state!=='run'){p.y=.22+.73*b.up;b.g.rotation.x=-Math.PI/2*(1-b.up);return}
@@ -787,13 +792,13 @@ function chaseStep(p){
  return null}
 // лежачого зупиняє будь-яке влучання, того що біжить — лише влучання в око
 function shootBody(){
- const b=body;if(!b||!b.g.visible||!['lie','rise','run'].includes(b.state))return false;
+ const b=body;if(!b||!b.g.visible||!(b.state==='fall'&&b.t>.5||['lie','rise','run'].includes(b.state)))return false;
  const c=Math.cos(pitch),vx=-Math.sin(yaw)*c,vy=Math.sin(pitch),vz=-Math.cos(yaw)*c;b.g.updateMatrixWorld(true);
  const near=(ly,lz,r)=>{const q=b.g.localToWorld(new THREE.Vector3(0,ly,lz)),wx=q.x-x,wy=q.y-1.65,wz=q.z-z,t=wx*vx+wy*vy+wz*vz;
   return t>0&&t<20&&Math.hypot(wx-vx*t,wy-vy*t,wz-vz*t)<r&&clearTo(q.x,q.y,q.z)};
- if(!(b.state==='lie'?near(.62,.2,.4)||near(.12,0,.45)||near(-.5,0,.45):near(.62,.22,.3)))return false;
- b.state='dead';b.pool.visible=true;b.pool.position.set(b.g.position.x,.025,b.g.position.z);b.legs.forEach(m=>m.rotation.x=0);thud();
- const q=b.pool.position,l=far6(q.x,q.z)||1,roll=mesh(new THREE.CylinderGeometry(.09,.09,.13,16),0xeeeae0,(x-q.x)/l*.8,-(z-q.z)/l*.8,.07,b.pool);b.roll=roll;return true}
+ if(!(b.state==='lie'||b.state==='fall'?near(.62,.2,.55)||near(.12,0,.6)||near(-.5,0,.6):near(.62,.22,.3)))return false;
+ b.state='dead';b.g.traverse(m=>{const t=m.material?.map;if(t===openT)m.material.map=shutT;if(t===pupT)m.visible=false});b.pool.visible=true;b.pool.position.set(b.g.position.x,.025,b.g.position.z);b.legs.forEach(m=>m.rotation.x=0);thud();
+ if(wrap<WR){const q=b.pool.position,l=far6(q.x,q.z)||1,roll=mesh(new THREE.CylinderGeometry(.09,.09,.13,16),0xeeeae0,(x-q.x)/l*.8,-(z-q.z)/l*.8,.07,b.pool);b.roll=roll}else b.taken=true;return true}
 // кров на підлозі
 function splat(parent,px,py,pz){
  const add=(dx,dz,s)=>{const m=flat(puddle,s,s);m.rotation.set(-Math.PI/2,0,Math.random()*6);m.position.set(px+dx,py+Math.random()*.002,pz+dz);parent.add(m)};
@@ -818,12 +823,11 @@ function haunt(dt){
  const step6=Math.min(1,Math.hypot(x-ox6,z-oz6));ox6=x;oz6=z;
  if(stag<SC||!on)return;
  corpse(step6,dt);
- {outWalk+=step6;if(outWalk>90){outWalk=0;if(Math.random()<.25)blackOut()}}
+ if(wrap>=WR){outWalk+=step6;if(outWalk>90){outWalk=0;if(Math.random()<.25)blackOut()}}
  doorWalk+=step6;signWalk+=step6;eyeWalk+=step6;
  // рідко: кожні 45 м шанс на двері, кожні 150 м шанс на символ
  if(doorWalk>45){doorWalk=0;if(Math.random()<.35)addDoor()}
  if(signWalk>150){signWalk=0;if(!sign6&&Math.random()<.2)addSign()}
- if(eyeWalk>12){eyeWalk=0;if(hunted&&Math.random()<.35)addEye(wallSpot(()=>yaw+Math.PI+(Math.random()-.5)*1.6,4,10))}
  for(const list of[doors,eyes])for(let i=list.length-1;i>=0;i--)if(far6(list[i].position.x,list[i].position.z)>70){scene.remove(list[i]);list.splice(i,1)}
  if(sign6&&far6(sign6.position.x,sign6.position.z)>70){scene.remove(sign6);sign6=null}
  if(nearB()&&!(armed&&ammo)&&!nearS()&&!busy()){btn.textContent='Постукати (E)';btn.style.display='block'}
@@ -850,7 +854,7 @@ document.body.append(cheatBox);if(cheat)cheatBox.style.display='flex';
 function reset(){
  audio();drive=false;it=END;on=true;menu.style.display='none';cv.style.opacity=1;
  has=true;dark=false;lit=false;red=false;mute=false;off=null;found=null;end=null;safe=null;last='';
- wrap=opening=stag=shoved=sip=water=ammo=push=still=chase=hold=gun=0;shot=armed=aiming=bagOpen=false;hunted=false;ft=lamps[0];woods=false;outWalk=0;torchLight.style.display='none';resetRifle();
+ wrap=opening=stag=shoved=sip=water=ammo=push=still=chase=hold=gun=0;shot=armed=aiming=bagOpen=false;hunted=ammoFound=false;ft=lamps[0];woods=false;outWalk=0;torchLight.style.display='none';resetRifle();
  held.visible=hand.visible=floorGun.visible=door.visible=gap.visible=false;grid.style.display='none';
  frame.visible=knob.visible=lockG.visible=true;leaf.position.set(0,1.2,.02);leaf.rotation.y=0;
  for(const g of lamps)g.visible=false;
@@ -879,8 +883,9 @@ const events=[
  ['Символ і очі',()=>{empty();toEyes()}],
  ['Глухі двері',()=>{empty();addDoor();const d=doors[0];if(d)go(d.position.x,d.position.z,1.8)}],
  ['Темрява і ліс',()=>{empty();blackOut()}],
- ['Покинуте село',()=>{empty();blackOut();lit=true;z=0;findPath(1);x=pathX;z=VZ+39;yaw=-.36;plant()}],
- ['Труп зі стелі',()=>{empty();bodyWalk=58;bodyChance=1;ammo=rounds}]];
+ ['Покинуте село',()=>{empty();blackOut();ammo=7;lit=true;z=0;findPath(1);x=pathX;z=VZ+39;yaw=-.36;plant()}],
+ ['Вишка',()=>{empty();blackOut();lit=true;x=TX+3.2;z=TZ-6;yaw=2.7;plant()}],
+ ['Труп зі стелі',()=>{empty();ammoFound=true;bodyWalk=58;bodyChance=1;ammo=rounds}]];
 function run6(i){
  const[name,fn]=events[i];
  if(house){codeMsg.textContent='З дому не повернутися: перезавантаж сторінку';return}
@@ -924,21 +929,24 @@ function blackOut(){
  thought.textContent='Світло згасло…';setTimeout(()=>thought.textContent='',3500)}
 function walkWoods(dt){
  let f=0,s=0;
- if(on){f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+ if(on&&!dying){f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
   if(mt){const dx=mt.x-mt.sx,dy=mt.y-mt.sy,l=Math.hypot(dx,dy);if(l>10){f=-dy/l;s=dx/l}}}
  const l=Math.hypot(f,s),run=wrap>=WR;
  if(l){const v=(run?4.2:1.7)*(fast?5:1)*dt/l,sn=Math.sin(yaw),cs=Math.cos(yaw),ox=x,oz=z;
-  const open=(px,pz)=>{const i=Math.round(px/G),j=Math.round(pz/G);for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){const t=treeAt(a,b);if(t&&Math.hypot(px-t.x,pz-t.z)<.25+.2*t.s)return false}return !blocked(px,pz)};
-  const nx=x+(s*cs-f*sn)*v,nz=z+(-s*sn-f*cs)*v;if(open(nx,z))x=nx;if(open(x,nz))z=nz;
+  const open=(px,pz)=>floorAt(px,pz)!==null;
+  const nx=x+(s*cs-f*sn)*v,nz=z+(-s*sn-f*cs)*v;if(open(nx,z))x=nx;if(open(x,nz))z=nz;level=floorAt(x,z)??level;
   const before=Math.floor(phase/Math.PI);phase+=Math.hypot(x-ox,z-oz)*Math.PI/(run?1.35:.95);if(Math.floor(phase/Math.PI)>before)step(run)}
  plant();wGround.position.set(x,0,z);layPaths();wMoon.position.set(x+25,35,z-90);
- armed=false;bag();
- const hint=nearRifle()&&lit?'Взяти рушницю (E)':!lit?'Увімкнути ліхтар (F)':rifleOn&&rifleAmmo?(rifleAim?'Вистрілити (E) · ':'Прицілитися (E) · ')+rifleAmmo:'';
- btn.textContent=hint;btn.style.display=on&&hint&&!bagOpen?'block':'none';
+ bag();
+ const pistol=gun===3&&armed&&ammo>0;
+ const hint=nearRifle()&&lit?'Взяти дробовик (E)':!lit?'Увімкнути ліхтар (F)':pistol?(aiming?'Вистрілити (E) · ':'Прицілитися (E) · ')+ammo:rifleOn&&rifleAmmo?(rifleAim?'Вистрілити (E) · ':'Прицілитися (E) · ')+rifleAmmo:'';
+ const h2=towerHint()||hint;btn.textContent=h2;btn.style.display=on&&h2&&!bagOpen?'block':'none';
+ handPistol.visible=pistol&&lit;handPistol.position.set(aiming?0:.2,aiming?-.1:-.18,-.45);
  handGun.visible=rifleOn&&lit;flash6.visible=kick>.75;handGun.position.set(rifleAim?0:.17,rifleAim?-.1:-.17,-.5+kick*.1);handGun.rotation.x=kick*.25;kick=Math.max(0,kick-dt*2.2);
  torchLight.style.background=lit?'radial-gradient(circle at 50% 55%,rgba(255,240,180,.10) 0,transparent 30%,rgba(0,0,0,.92) 72%)':'#000';
- wc.aspect=cam.aspect;wc.updateProjectionMatrix();wc.position.set(x,1.65-Math.abs(Math.cos(phase))*(l?.06:0),z);wc.rotation.set(pitch,yaw,0);
+ wc.aspect=cam.aspect;wc.updateProjectionMatrix();wc.position.set(x,level+1.65-Math.abs(Math.cos(phase))*(l?.06:0),z);wc.rotation.set(pitch,yaw,0);if(looking)torchLight.style.display='block';
  liveVillage(performance.now()/1000);
+ liveTower(dt);
  renderer.render(ws,wc)}
 // Покинуте село з церквою: від основної стежки відходить своя
 const village=new THREE.Group(),walls6=[];let VZ=-1e5,pathFound=false,foundZ=0;ws.add(village);
@@ -993,19 +1001,22 @@ walls6.push([2.4,4.4,-36.5,-34.5]);for(const n of[-.75,.75])block(.12,2,.12,0x3a
  block(.9,.55,.55,0x3f2c18,-8.5,.3,-41.4,true);block(.94,.08,.59,dk,-8.5,.6,-41.4);block(.1,.14,.03,0x8a7a55,-8.5,.45,-41.1)}
 // рушниця: на стіні в клуні та в руках
 function makeRifle(parent){const g=new THREE.Group();parent.add(g);
- const part=(w,h,d,c,y,z,rx=0)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),shades(c));m.position.set(0,y,z);m.rotation.x=rx;g.add(m)};
- for(const y of[.022,-.004])part(.024,.024,.62,0x5a5c60,y,-.28);part(.05,.06,.17,0x3f4044,0,.11);part(.046,.042,.24,0x6b4423,-.036,-.1);
+ const part=(w,h,d,c,y,z,rx=0,px=0)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),shades(c));m.position.set(px,y,z);m.rotation.x=rx;g.add(m)};
+ for(const px of[-.018,.018])part(.033,.033,.58,0x5a5c60,.012,-.26,0,px);part(.05,.06,.17,0x3f4044,0,.11);part(.046,.042,.24,0x6b4423,-.036,-.1);
  part(.042,.075,.24,0x6b4423,-.045,.3,.2);part(.046,.12,.07,0x4a2e16,-.085,.43,.2);part(.012,.045,.012,0x222222,-.055,.12,.3);return g}
 const wallGun=makeRifle(village);wallGun.position.set(-12.22,1.65,-39);wallGun.scale.setScalar(1.6);
 const handGun=makeRifle(wc);handGun.position.set(.17,-.17,-.5);handGun.visible=false;ws.add(wc);
 const flash6=mesh(new THREE.SphereGeometry(.05,8,8),0xffd060,0,.01,-.63,handGun);flash6.visible=false;
+const handPistol=makeGun(wc);handPistol.visible=false;
 let rifle=false,rifleOn=false,rifleAim=false,rifleAmmo=2,kick=0;
 ART.r='<svg viewBox="0 0 40 40" width="100%"><path d="M2 14h26v4H2z" fill="#6a6c70"/><path d="M12 18h12v3H12z" fill="#6b4423"/><path d="M24 14h5l10 8-3 6-9-8h-3z" fill="#6b4423"/></svg>';
-function resetRifle(){rifle=rifleOn=rifleAim=false;rifleAmmo=2;kick=0;resetWoodEyes();wallGun.visible=true;handGun.visible=flash6.visible=false}
+function resetRifle(){rifle=rifleOn=rifleAim=false;rifleAmmo=2;kick=0;resetWoodEyes();resetTower();wallGun.visible=true;handGun.visible=flash6.visible=false}
 const nearRifle=()=>woods&&!rifle&&Math.hypot(x-village.position.x+12.2,z-VZ+39)<1.9;
 function woodsAct(){
- if(nearRifle()){rifle=rifleOn=true;wallGun.visible=false;step(false);thought.textContent='Рушниця. 2 патрони';setTimeout(()=>thought.textContent='',2500);return}
+ if(towerAct())return;
+ if(nearRifle()){rifle=rifleOn=true;wallGun.visible=false;step(false);thought.textContent='Дробовик. 2 патрони';setTimeout(()=>thought.textContent='',2500);return}
  if(!lit){lit=true;step(false);return}
+ if(gun===3&&armed&&ammo){if(!aiming){aiming=true;step(false);return}aiming=false;armed=false;ammo--;kick=1;thud();step(true);shootWoods();return}
  if(rifleOn&&rifleAmmo&&!kick){if(!rifleAim){rifleAim=true;step(false);return}rifleAim=false;rifleAmmo--;kick=1;thud();thud();shootWoods()}}
 // церква
 const stone=0x66635b;
@@ -1025,8 +1036,8 @@ block(2.6,4.6,2.6,stone,0,9,-57.2);block(.8,1.3,.05,0x050505,0,9.6,-55.87);roof6
 block(.18,1.8,.18,0x8a7a55,0,15.4,-57.2);block(1,.18,.18,0x8a7a55,0,15.7,-57.2);
 block(9,.03,15.8,0x2a221b,0,.03,-64);block(1.6,.02,14,0x3c1210,0,.06,-63);
 // фігура: розп'ятий живий (око відкрите) або мертвий (око закрите)
-function figure(isAlive){
- const g=new THREE.Group();village.add(g);
+function figure(isAlive,parent=village){
+ const g=new THREE.Group();parent.add(g);
  const part=(geo,map,px,py,pz,rz=0)=>{const m=mesh(geo,0xffffff,px,py,pz,g);m.material.map=map;m.rotation.z=rz;return m};
  part(new THREE.BoxGeometry(.46,.66,.24),clothT,0,.1,0);
  for(const n of[-1,1]){part(new THREE.BoxGeometry(.14,.8,.17),clothT,n*.1,-.6,0,n*.03);
@@ -1052,6 +1063,8 @@ const pool6=flat(puddle,1.8,1.8);pool6.rotation.x=-Math.PI/2;pool6.position.set(
 const blocked=(px,pz)=>pathFound&&walls6.some(([a,b,c,d])=>px-village.position.x>a&&px-village.position.x<b&&pz-VZ>c&&pz-VZ<d);
 // чи тут село або стежка до нього (щоб не росли дерева)
 function cleared(tx,tz){
+ if(Math.abs(tx)<11&&tz>52&&tz<72)return true;
+ if(Math.abs(tx)<5&&tz>=72&&tz<145||Math.hypot(tx,tz-137)<23)return true; // просіка й галявина
  if(!pathFound)return Math.abs(Math.abs(tx)-DP)<2.4;
  if(Math.abs(tx-pathX)<2.4&&tz<foundZ+10)return true;
  const u=tx-village.position.x;if(Math.abs(u)<16&&tz-VZ<-22&&tz-VZ>-78)return true;
@@ -1093,28 +1106,17 @@ function resetWoodEyes(){
  const vx=village.position.x;
  for(const n of[-1,1])for(const[pz,py]of[[-57.5,2],[-61.5,1.5],[-61.5,4.4],[-65.5,2.3],[-69,1.4],[-69.5,4]])woodEye(vx+n*4.45,py,VZ+pz,-n*Math.PI/2,true);
  for(const[px,py]of[[-2.6,3.6],[2.4,4.6],[-3,1.6],[3.1,2.2]])woodEye(vx+px,py,VZ-71.75,0,true)}
-// нове око: на дереві неподалік або на стіні будинку
-function followEye(){
- const vx=village.position.x,homes=[[-5.7,-29],[6.3,-31],[-7.4,-37],[5.5,-41],[-5.8,-49],[6.8,-50]];
- for(let i=0;i<30;i++){let p;
-  if(i<8){const[hx,hz]=homes[Math.random()*homes.length|0];p={x:vx+hx,y:.8+Math.random()*1.8,z:VZ+hz+(Math.random()-.5)*2.4,rot:hx<0?Math.PI/2:-Math.PI/2}}
-  else{const t=treeAt(Math.round(x/G+(Math.random()-.5)*7),Math.round(z/G+(Math.random()-.5)*7));if(!t)continue;
-   const rot=Math.atan2(x-t.x,z-t.z),r=.35*t.s;p={x:t.x+Math.sin(rot)*r,y:(.6+Math.random())*t.s,z:t.z+Math.cos(rot)*r,rot}}
-  const d=Math.hypot(p.x-x,p.z-z);
-  if(d<3||d>22||wEyes.some(g=>Math.hypot(g.position.x-p.x,g.position.y-p.y,g.position.z-p.z)<1))continue;
-  woodEye(p.x,p.y,p.z,p.rot);return}}
 function liveEyes(){
- eyeStep+=Math.min(1,Math.hypot(x-ex,z-ez));ex=x;ez=z;
- if(woodHunt&&eyeStep>3){eyeStep=0;followEye();followEye()}
  for(let i=wEyes.length-1;i>=0;i--){const g=wEyes[i],p=g.position,wx=x-p.x,wy=1.65-p.y,wz=z-p.z,r=g.rotation.y,l=Math.hypot(wx,wy,wz)||1;
   if(!g.userData.church&&l>45){ws.remove(g);wEyes.splice(i,1);continue}
   if(g.userData.open)g.userData.pup.position.set((wx*Math.cos(r)-wz*Math.sin(r))/l*33*PX,(wy/l*33+15)*PX,.01)}}
 function shootWoods(){
- const c=Math.cos(pitch),vx=-Math.sin(yaw)*c,vy=Math.sin(pitch),vz=-Math.cos(yaw)*c;
- const along=(px,py,pz,r)=>{const wx=px-x,wy=py-1.65,wz=pz-z,t=wx*vx+wy*vy+wz*vz;
-  if(t<=0||t>35||Math.hypot(wx-vx*t,wy-vy*t,wz-vz*t)>r)return 0;
-  for(let q=.3;q<t-1.1;q+=.2)if(1.65+vy*q<2&&blocked(x+vx*q,z+vz*q))return 0;
+ const ey=1.65+level,wide=rifleOn&&!armed?.4:0,c=Math.cos(pitch),vx=-Math.sin(yaw)*c,vy=Math.sin(pitch),vz=-Math.cos(yaw)*c;
+ const along=(px,py,pz,r)=>{const wx=px-x,wy=py-ey,wz=pz-z,t=wx*vx+wy*vy+wz*vz;
+  if(t<=0||t>45||Math.hypot(wx-vx*t,wy-vy*t,wz-vz*t)>r)return 0;
+  for(let q=.3;q<t-1.1;q+=.2)if(ey+vy*q<2&&blocked(x+vx*q,z+vz*q))return 0;
   return t};
+ if(shootCult(along,wide))return;
  const cx=village.position.x,cz=VZ-71.3;
  if(!christDead&&(along(cx,3.22,cz,.4)||along(cx,2.65,cz,.5))){
   christDead=true;const h=alive.userData.head;h.children[1].material.map=shutT;h.children[2].visible=false;h.rotation.set(.75,0,.25);
@@ -1122,8 +1124,7 @@ function shootWoods(){
  let hit=null,best=99;
  for(const g of wEyes){if(!g.userData.open)continue;const t=along(g.position.x,g.position.y,g.position.z,.45);if(t&&t<best){best=t;hit=g}}
  if(!hit)return;
- hit.userData.open=false;hit.userData.pup.visible=false;hit.userData.base.material.map=shutT;
- if(!woodHunt){woodHunt=true;ex=x;ez=z;for(let i=0;i<20;i++)followEye()}}
+ hit.userData.open=false;hit.userData.pup.visible=false;hit.userData.base.material.map=shutT;}
 // Вибір місця після «Почати» (коли ліс уже відкрито)
 let chosen=false;
 const pick=document.createElement('div');pick.style.cssText='display:none;flex-direction:column;gap:10px;align-items:center';
@@ -1135,6 +1136,132 @@ menu.addEventListener('click',e=>{
  let open=false;try{open=localStorage.getItem('forest')==='1'}catch(err){}
  if(e.target.id!=='go'||chosen||!open||e.target.textContent!=='Почати')return;
  e.stopPropagation();e.target.style.display='none';pick.style.display='flex'},true);
+// Вишка спостереження: дробовик, патрони, бінокль; культисти на галявині
+const TX=0,TZ=62,TY=8,CZ=137,tower=new THREE.Group();tower.position.set(TX,0,TZ);ws.add(tower);
+const tb=(w,h,d,c,px,py,pz,p=tower)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),shades(c));m.position.set(px,py,pz);p.add(m);return m};
+const strut=(a,b)=>{const v=new THREE.Vector3(...b).sub(new THREE.Vector3(...a)),m=tb(.16,v.length(),.16,0x2e2218,0,0,0);
+ m.position.set(...a).addScaledVector(v,.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize())};
+for(const n of[-2.6,2.6]){for(const k of[-2.6,2.6])strut([n,0,k],[n,TY,k]);strut([n,0,-2.6],[n,TY/2,2.6]);strut([n,TY/2,-2.6],[n,0,2.6]);strut([-2.6,TY/2,n],[2.6,TY,n])}
+for(let i=0;i<24;i++)tb(1.2,.1,.36,0x3a2a1c,4.2,(i+.5)*TY/24-.05,-4.5+i*.3);
+for(const n of[3.6,4.8])strut([n,.9,-4.6],[n,TY+.9,2.6]);tb(2,.2,1,0x34251a,4,TY-.1,3);
+tb(7,.25,7,0x34251a,0,TY-.13,0);
+for(const y of[.55,1.05]){tb(.08,.08,6.8,0x2e2218,-3.4,TY+y,0);tb(.08,.08,5.8,0x2e2218,3.4,TY+y,-.5);for(const n of[-3.4,3.4])tb(6.8,.08,.08,0x2e2218,0,TY+y,n)}
+for(let k=-3.4;k<=3.4;k+=1.13){for(const[a,b]of[[-3.4,k],[k,-3.4],[k,3.4]])tb(.08,1.05,.08,0x2e2218,a,TY+.52,b);if(k<2.3)tb(.08,1.05,.08,0x2e2218,3.4,TY+.52,k)}
+// кабіна: низькі стіни, стовпи й рами, щоб було видно назовні; дах
+for(const n of[-2.7,2.7]){for(let k=-2.7;k<=2.7;k+=1.35){tb(.09,1.7,.09,0x1d1510,n,TY+1.65,k);tb(.09,1.7,.09,0x1d1510,k,TY+1.65,n)}tb(.12,.1,5.4,0x1d1510,n,TY+2.5,0);tb(5.4,.1,.12,0x1d1510,0,TY+2.5,n);tb(5.4,.8,.14,0x30231a,0,TY+.4,n)}
+tb(.14,.8,5.4,0x30231a,-2.7,TY+.4,0);tb(.14,.8,4,0x30231a,2.7,TY+.4,-.7);
+const troof=mesh(new THREE.ConeGeometry(5,1.5,4),0x15120f,0,TY+3.35,0,tower);troof.rotation.y=Math.PI/4;
+const lamp6=mesh(new THREE.SphereGeometry(.14,8,8),0xffc860,0,TY+2.45,0,tower);
+tb(1.8,.1,.9,0x4a321f,-1.6,TY+.85,1.8);for(const n of[-.8,.8])tb(.1,.85,.7,0x2e2015,-1.6+n,TY+.42,1.8);
+const tGun=makeRifle(tower);tGun.position.set(-1.6,TY+.95,1.9);tGun.rotation.set(0,Math.PI/2,Math.PI/2);
+const shells=[];for(let i=0;i<8;i++){const m=mesh(new THREE.CylinderGeometry(.035,.035,.12,8),0xb0201a,-2.2+i*.13,TY+.97,1.55,tower);shells.push(m)}
+const tBin=new THREE.Group();tower.add(tBin);for(const n of[-.07,.07]){const m=mesh(new THREE.CylinderGeometry(.06,.07,.24,10),0x22262a,-.9+n,TY+.97,2.05,tBin);m.rotation.x=Math.PI/2}
+// ліжко
+tb(.95,.3,2.1,0x4a321f,-2.1,TY+.2,-1.3);tb(.9,.14,2,0x8d8676,-2.1,TY+.42,-1.3);tb(.92,.06,1.3,0x3f5236,-2.1,TY+.51,-1);tb(.7,.12,.4,0xcfc8b6,-2.1,TY+.55,-2.1);
+// полиці з книжками, карта
+for(const y of[.95,1.4]){tb(1.8,.05,.3,0x2e2015,-.2,TY+y,-2.5);for(let i=0;i<13;i++)tb(.09,.24+i%3*.04,.2,[0x7a2a22,0x2a4a6a,0x3a5a34,0x8a6a2a][(i+(y>1?1:0))%4],-.98+i*.12,TY+y+.15+i%3*.02,-2.5)}
+tb(.04,.7,1,0xc2b48c,-2.62,TY+1.3,.6);tb(.05,.04,.5,0x9a2a1a,-2.6,TY+1.35,.6);
+// стіл із рацією, стілець, пічка, ліхтар, розкидані папери
+tb(1.1,.08,.6,0x4a321f,1.8,TY+.8,-2.2);for(const n of[-.5,.5])tb(.08,.78,.5,0x2e2015,1.8+n,TY+.4,-2.2);tb(.4,.25,.2,0x2c3330,1.6,TY+.97,-2.25);tb(.02,.3,.02,0x999999,1.75,TY+1.2,-2.25);
+tb(.3,.03,.22,0x6a2a22,2.1,TY+.86,-2.1);tb(.09,.12,.09,0xd8ccb0,2.2,TY+.9,-2.35);tb(.45,.07,.45,0x3a2718,1.6,TY+.5,-1.5);tb(.45,.55,.07,0x3a2718,1.6,TY+.8,-1.25);
+tb(.6,.7,.6,0x34302c,2.2,TY+.35,.2);tb(.14,1.7,.14,0x26221f,2.35,TY+1.5,.2);tb(.04,.16,.3,0xff6a18,1.88,TY+.35,.2);
+for(const[a,b]of[[.6,.3],[-.8,.9],[.1,1.5],[1,-.6]])tb(.22,.01,.3,0xd8d2c0,a,TY+.02,b).rotation.y=a*3;
+// попередній доглядач
+const keeper=figure(false,tower);keeper.rotation.order='YXZ';keeper.rotation.set(-Math.PI/2,.7,0);keeper.position.set(-.3,TY+.26,-.7);
+const pool9=flat(puddle,1.8,1.8);pool9.rotation.x=-Math.PI/2;pool9.position.set(-.3,TY+.03,-.8);tower.add(pool9);
+// пікап
+const truck=new THREE.Group();truck.position.set(-7,0,-3);truck.rotation.y=.35;tower.add(truck);
+tb(2,.6,4.4,0x6a2f26,0,.8,0,truck);tb(1.9,.8,1.5,0x6a2f26,0,1.5,-.2,truck);tb(1.92,.45,1.3,0x10161c,0,1.6,-.2,truck);tb(1.7,.45,1.52,0x10161c,0,1.6,-.2,truck);tb(1.95,.1,1.55,0x58261f,0,1.95,-.2,truck);
+for(const n of[-.95,.95])tb(.1,.35,1.7,0x6a2f26,n,1.25,1.35,truck);tb(2,.35,.1,0x6a2f26,0,1.25,2.2,truck);
+for(const n of[-.7,.7]){tb(.3,.18,.05,0xd8d0a0,n,.9,-2.22,truck);for(const k of[-1.45,1.45]){const w=mesh(new THREE.CylinderGeometry(.45,.45,.3,14),0x0c0c0c,n*1.45,.45,k,truck);w.rotation.z=Math.PI/2}}
+// дерева навколо галявини культистів
+for(let i=0;i<90;i++){const a=rnd(i,1,9)*6.283,r=6+rnd(i,2,9)*16,px=Math.sin(a)*r,pz=CZ+Math.cos(a)*r,k=.7+rnd(i,3,9)*.6;
+ if(Math.abs(px)<5&&pz<CZ)continue;
+ mesh(trunk,0x553b27,px,k,pz,ws).scale.setScalar(k);mesh(crown,0x2c5e36,px,3.6*k,pz,ws).scale.setScalar(k)}
+ART.b='<svg viewBox="0 0 40 40" width="100%"><circle cx="11" cy="24" r="8" fill="#555a60"/><circle cx="29" cy="24" r="8" fill="#555a60"/><path d="M7 12h8v10H7zm18 0h8v10h-8zM15 18h10v5H15z" fill="#555a60"/></svg>';
+// галявина: символ і свічки без тіла, навколо культисти
+const site=new THREE.Group();site.position.set(0,0,CZ);site.userData.flames=[];ws.add(site);
+const sym8=flat(symT,4.6,4.6);sym8.rotation.x=-Math.PI/2;sym8.position.y=.03;site.add(sym8);candles(site);
+const hoodT=tex(g=>{g.fillStyle='#a79c85';g.fillRect(0,0,256,256);blots(g,['#948a75','#b5ab94'],90,22)});
+const faceT=tex(g=>{g.fillStyle='#a79c85';g.fillRect(0,0,256,256);g.strokeStyle='#f4ead0';g.lineWidth=12;g.beginPath();g.arc(128,110,72,0,7);g.stroke();
+ g.beginPath();for(let i=0;i<=5;i++){const a=Math.PI/2+i*Math.PI*.8;g[i?'lineTo':'moveTo'](128+Math.cos(a)*68,110+Math.sin(a)*68)}g.stroke()});
+function cultist(){const g=new THREE.Group();ws.add(g);
+ const part=(geo,c,px,py,pz,map,p=g)=>{const m=mesh(geo,c,px,py,pz,p);if(map){m.material.map=map;m.material.color.set(0xffffff)}return m};
+ const pivot=(px,py)=>{const q=new THREE.Group();q.position.set(px,py,0);g.add(q);return q};
+ part(new THREE.CylinderGeometry(.24,.42,.95,10),0,0,1.05,0,hoodT);part(new THREE.CylinderGeometry(.14,.42,.4,10),0,0,1.47,0,hoodT);
+ part(new THREE.SphereGeometry(.21,12,10),0,0,1.78,0,hoodT);part(new THREE.PlaneGeometry(.3,.36),0,0,1.75,.215,faceT);
+ for(const n of[-1,1]){const h=part(new THREE.ConeGeometry(.08,.46,8),0,n*.17,2.05,0,hoodT);h.rotation.z=-n*.4}
+ part(new THREE.CylinderGeometry(.34,.36,.09,10),0x2a2018,0,.9,0);
+ const legs=[-1,1].map(n=>{const q=pivot(n*.14,.75);part(new THREE.BoxGeometry(.16,.72,.18),0x8a8068,0,-.36,0,null,q);part(new THREE.BoxGeometry(.17,.09,.28),0x241a12,0,-.71,.05,null,q);return q});
+ const arms=[-1,1].map(n=>{const q=pivot(n*.34,1.45);part(new THREE.BoxGeometry(.14,.68,.16),0,0,-.32,0,hoodT,q);part(new THREE.BoxGeometry(.09,.1,.1),0x7a5a48,0,-.69,0,null,q);
+  if(n>0){part(new THREE.BoxGeometry(.05,.05,.16),0x3a2414,0,-.69,.1,null,q);part(new THREE.BoxGeometry(.02,.07,.34),0xd8dde0,0,-.69,.33,null,q)}return q});
+ g.userData={legs,arms};return g}
+let level=0,binoc=false,looking=false,shellBox=null,cult=[],alarm=false,gaze=0,dying=0;
+function resetTower(){level=0;binoc=looking=alarm=false;gaze=dying=0;shellBox=null;tGun.visible=tBin.visible=true;shells.forEach(m=>m.visible=true);
+ for(const c of cult)ws.remove(c.g);cult=[];const n=6+(Math.random()*3|0);
+ for(let i=0;i<n;i++){const a=i/n*6.283,g=cultist();g.position.set(Math.sin(a)*3.2,0,CZ+Math.cos(a)*3.2);g.rotation.y=a+Math.PI;cult.push({g,dead:false,t:0,w:0,i:0})}}
+const at=(px,pz,r)=>Math.hypot(x-px,z-pz)<r;
+function towerChoice(){
+ if(!woods||dying)return null;
+ if(level<TY-.5)return null;
+ if((!rifle||(rifleAmmo<2&&(shellBox??8)>0))&&at(TX-1.6,TZ+1.6,1.7))return'gun';
+ if(!binoc&&at(TX-.9,TZ+1.9,1.7))return'bin';
+ return null}
+const towerHint=()=>({up:'Піднятися на вишку (E)',gun:rifle?'Взяти патрони (E)':'Взяти дробовик і патрони (E)',bin:'Взяти бінокль (E)',down:'Спуститися (E)'})[towerChoice()]||(looking?'Прибрати бінокль (E)':'');
+function towerAct(){
+ const c=towerChoice();
+ if(!c){if(looking){looking=false;return true}return false}
+ if(c==='bin'){binoc=true;tBin.visible=false}
+ if(c==='gun'){if(!rifle){rifle=rifleOn=true;rifleAmmo=0;wallGun.visible=tGun.visible=false;armed=aiming=false}
+  const k=Math.min(2-rifleAmmo,shellBox);rifleAmmo+=k;shellBox-=k;shells.forEach((m,i)=>m.visible=i<shellBox);
+  thought.textContent='У дробовику: '+rifleAmmo+'. На столі: '+shellBox;setTimeout(()=>thought.textContent='',3000)}
+ step(false);return true}
+// висота підлоги в точці; null, якщо туди не пройти
+function floorAt(px,pz){
+ const a=px-TX,b=pz-TZ;
+ if(a>3.5&&a<4.9&&b>-5&&b<3.5){const h=Math.max(0,Math.min(1,(b+4.5)/7.2))*TY;if(Math.abs(h-level)<1.2)return h}
+ if(level>TY-.5){
+  if(!((Math.abs(a)<3.3&&Math.abs(b)<3.3)||(a>0&&a<4.9&&b>2.5&&b<3.35)))return null;
+  const onX=Math.abs(Math.abs(a)-2.7)<.22&&Math.abs(b)<2.9&&!(a>0&&b>1.4&&b<2.55),onZ=Math.abs(Math.abs(b)-2.7)<.22&&Math.abs(a)<2.9;
+  const bed=a<-1.5&&b<-.2&&a>-2.7&&b>-2.5,desk=a>-2.3&&a<-.6&&b>1.3&&b<2.3;
+  return onX||onZ||bed||desk?null:TY}
+ if(level>.8)return null;
+ const i=Math.round(px/G),j=Math.round(pz/G);
+ for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++){const t=treeAt(u,v);if(t&&Math.hypot(px-t.x,pz-t.z)<.25+.2*t.s)return null}
+ const leg=Math.abs(Math.abs(a)-2.6)<.45&&Math.abs(Math.abs(b)-2.6)<.45,car=Math.hypot(a+7,b+3)<2.2;
+ return leg||car||blocked(px,pz)?null:0}
+function shootCult(along,wide){
+ for(const c of cult)if(!c.dead&&(along(c.g.position.x,c.g.position.y+1.35,c.g.position.z,.45+wide)||along(c.g.position.x,c.g.position.y+.7,c.g.position.z,.45+wide))){c.dead=true;thud();return true}
+ return false}
+function liveTower(dt){
+ if(level>TY-.5&&shellBox===null)shellBox=rifle?8:6;
+ wc.fov=looking?16:75;ws.fog.near=looking?20:3;ws.fog.far=looking?170:level>4?11:44;
+ if(looking)torchLight.style.background='radial-gradient(circle at 50% 50%,transparent 38vmin,#000 44vmin)';
+ wc.updateProjectionMatrix();
+ for(const fl of site.userData.flames)fl.scale.y=1.9+Math.random()*.7;
+ if(!on)return;
+ // помічають, коли ви навели на них бінокль
+ if(looking&&!alarm){const vx=-x,vy=1-(level+1.65),vz=CZ-z,l=Math.hypot(vx,vy,vz),cp=Math.cos(pitch);
+  gaze=(-Math.sin(yaw)*cp*vx+Math.sin(pitch)*vy-Math.cos(yaw)*cp*vz)/l>.992?gaze+dt:0;
+  if(gaze>.8){alarm=true;thud();thought.textContent='Вони тебе побачили…';setTimeout(()=>thought.textContent='',3000)}}
+ for(const c of cult){const p=c.g.position;
+  if(c.dead){if(c.t<1){c.t=Math.min(1,c.t+dt*2);c.g.rotation.x=-1.5*c.t}continue}
+  if(!alarm||dying)continue;
+  // шлях нагору: низ сходів, верх, двері кабіни
+  const way=[[4.2,-5,0],[4.2,3,TY],[3,1.95,TY],[2.1,1.95,TY]],up=level>.5;
+  let gx=x,gz=z,q=null;
+  if(up&&c.i<4)q=way[c.i];else if(!up&&c.i>0)q=way[c.i-1];
+  if(q){gx=TX+q[0];gz=TZ+q[1]}
+  const vx=gx-p.x,vz=gz-p.z,l=Math.hypot(vx,vz)||1,v=Math.min(l,3*dt);p.x+=vx/l*v;p.z+=vz/l*v;
+  if(q&&l<.25)c.i+=up?1:-1;
+  if(Math.abs(p.x-TX-4.2)<.5&&c.i>0&&c.i<3)p.y=Math.max(0,Math.min(1,(p.z-TZ+4.5)/7.2))*TY;
+  c.w+=v*4;const sw=Math.sin(c.w)*.75;
+  c.g.userData.legs.forEach((m,i)=>m.rotation.x=i?sw:-sw);
+  c.g.userData.arms.forEach((m,i)=>m.rotation.x=i?-1.1+Math.sin(c.w*.5)*.25:sw*.8);
+  c.g.rotation.set(.12,Math.atan2(vx,vz),Math.sin(c.w)*.04);
+  if(at(p.x,p.z,.9)&&Math.abs(p.y-level)<.6){dying=.001;looking=false;thud();thud()}}
+ if(dying){dying+=dt;pitch=Math.max(-1.3,pitch-dt*1.5);wc.position.y=level+Math.max(.3,1.65-dying*1.4);wc.rotation.z=Math.min(1,dying);
+  torchLight.style.background='rgba(90,0,0,'+Math.min(1,dying/1.8)+')';if(dying>2.4)location.reload()}}
 let prev=performance.now();
 function loop(now){
  requestAnimationFrame(loop);
