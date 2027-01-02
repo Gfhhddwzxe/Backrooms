@@ -630,6 +630,7 @@ function items(){const list=[];
  if(gun===3)list.push({art:ART.g,on:armed&&ammo>0,ok:ammo>0,why:'Патронів більше немає',use(){armed=!armed;aiming=false;if(woods&&armed)rifleOn=rifleAim=false;hand.position.set(.2,-.18,-.45);hand.visible=armed}});
  if(rifle&&woods)list.push({art:ART.r,on:rifleOn,ok:true,use(){rifleOn=!rifleOn;rifleAim=false;armed=aiming=false}});
  if(woods&&binoc)list.push({art:ART.b,on:looking,ok:level>TY-.5,why:'Дивитися треба з вишки',use(){looking=!looking;armed=aiming=rifleOn=rifleAim=false}});
+ if(woods&&hasKeys)list.push({art:ART.k,on:false,ok:false,why:'Ключі від пікапа',use(){}});
  return list}
 function draw(){
  const list=items();
@@ -883,8 +884,8 @@ const events=[
  ['Символ і очі',()=>{empty();toEyes()}],
  ['Глухі двері',()=>{empty();addDoor();const d=doors[0];if(d)go(d.position.x,d.position.z,1.8)}],
  ['Темрява і ліс',()=>{empty();blackOut()}],
- ['Покинуте село',()=>{empty();blackOut();ammo=7;lit=true;z=0;findPath(1);x=pathX;z=VZ+39;yaw=-.36;plant()}],
- ['Вишка',()=>{empty();blackOut();lit=true;x=TX+3.2;z=TZ-6;yaw=2.7;plant()}],
+ ['Покинуте село',()=>{empty();blackOut();ammo=7;lit=true;z=0;findPath(1);x=pathX;z=VZ+12;yaw=-1.1;plant()}],
+ ['Вишка',()=>{empty();blackOut();lit=true;z=0;findPath(1);x=TX+4.2;z=TZ-7;yaw=Math.PI;plant()}],
  ['Труп зі стелі',()=>{empty();ammoFound=true;bodyWalk=58;bodyChance=1;ammo=rounds}]];
 function run6(i){
  const[name,fn]=events[i];
@@ -1063,28 +1064,28 @@ const pool6=flat(puddle,1.8,1.8);pool6.rotation.x=-Math.PI/2;pool6.position.set(
 const blocked=(px,pz)=>pathFound&&walls6.some(([a,b,c,d])=>px-village.position.x>a&&px-village.position.x<b&&pz-VZ>c&&pz-VZ<d);
 // чи тут село або стежка до нього (щоб не росли дерева)
 function cleared(tx,tz){
- if(Math.abs(tx)<11&&tz>52&&tz<72)return true;
- if(Math.abs(tx)<5&&tz>=72&&tz<145||Math.hypot(tx,tz-137)<23)return true; // просіка й галявина
+ if(Math.abs(tx-TX)<11&&Math.abs(tz-TZ)<10)return true;
+ if(Math.abs(tx-TX)<5&&tz>=TZ+10&&tz<TZ+83||Math.hypot(tx-TX,tz-CZ)<23)return true; // просіка й галявина
  if(!pathFound)return Math.abs(Math.abs(tx)-DP)<2.4;
  if(Math.abs(tx-pathX)<2.4&&tz<foundZ+10)return true;
  const u=tx-village.position.x;if(Math.abs(u)<16&&tz-VZ<-22&&tz-VZ>-78)return true;
- const ax=pathX,az=VZ+33,dx=village.position.x-ax,dz=-57,k=Math.max(0,Math.min(1,((tx-ax)*dx+(tz-az)*dz)/(dx*dx+dz*dz)));
+ const ax=pathX,az=VZ+6,dx=village.position.x-ax,dz=-30,k=Math.max(0,Math.min(1,((tx-ax)*dx+(tz-az)*dz)/(dx*dx+dz*dz)));
  return Math.hypot(tx-ax-dx*k,tz-az-dz*k)<2.2}
 // відгалуження від основної стежки
 const branch=mesh(new THREE.BoxGeometry(1.3,.02,1),0x6a5236,0,.025,-18,ws);
 // дві основні стежки по боках, за межею видимості; знайдена лишається, інша зникає
 const DP=55,wPath2=mesh(new THREE.PlaneGeometry(2,160),0x6a5236,0,.01,0,ws);wPath2.rotation.x=-Math.PI/2;
-function losePath(){pathFound=false;VZ=-1e5;pathX=DP;village.visible=branch.visible=false;wPath2.visible=true}
+function losePath(){placeTower(1e5,1e5);pathFound=false;VZ=-1e5;pathX=DP;village.visible=branch.visible=false;wPath2.visible=true}
 function findPath(side){
  pathFound=true;pathX=side*DP;foundZ=z;VZ=z-93; // відгалуження починається за 60 м далі
- village.visible=branch.visible=true;wPath2.visible=false;setVillage();resetWoodEyes();wCell=''}
+ village.visible=branch.visible=true;wPath2.visible=false;setVillage();placeTower(pathX-side*55,z-45);resetWoodEyes();wCell=''}
 function layPaths(){
  if(!pathFound){for(const n of[-1,1])if(Math.abs(x-n*DP)<32){findPath(n);break}}
  if(pathFound)wPath.position.set(pathX,.01,Math.min(z,foundZ-70)); // тягнеться лише в бік села
  else{wPath.position.set(-DP,.01,z);wPath2.position.set(DP,.01,z)}}
 function setVillage(){
- village.position.set(pathX+Math.sign(pathX)*24,0,VZ);
- const dx=village.position.x-pathX,dz=-57;branch.position.set(pathX+dx/2,.025,VZ+33+dz/2);branch.scale.z=Math.hypot(dx,dz)+.8;branch.rotation.y=Math.atan2(dx,dz)}
+ village.position.set(pathX+Math.sign(pathX)*62,0,VZ);
+ const dx=village.position.x-pathX,dz=-30;branch.position.set(pathX+dx/2,.025,VZ+6+dz/2);branch.scale.z=Math.hypot(dx,dz)+.8;branch.rotation.y=Math.atan2(dx,dz)}
 function liveVillage(t){
  if(!christDead){
  alive.userData.head.rotation.set(.35+Math.sin(t*1.3)*.25,Math.sin(t*.7)*.5,Math.sin(t*9)*(Math.sin(t*.9)>.85?.25:0));
@@ -1112,14 +1113,14 @@ function liveEyes(){
   if(g.userData.open)g.userData.pup.position.set((wx*Math.cos(r)-wz*Math.sin(r))/l*33*PX,(wy/l*33+15)*PX,.01)}}
 function shootWoods(){
  const ey=1.65+level,wide=rifleOn&&!armed?.4:0,c=Math.cos(pitch),vx=-Math.sin(yaw)*c,vy=Math.sin(pitch),vz=-Math.cos(yaw)*c;
- const along=(px,py,pz,r)=>{const wx=px-x,wy=py-ey,wz=pz-z,t=wx*vx+wy*vy+wz*vz;
-  if(t<=0||t>45||Math.hypot(wx-vx*t,wy-vy*t,wz-vz*t)>r)return 0;
+ const along=(px,py,pz,r,max=45)=>{const wx=px-x,wy=py-ey,wz=pz-z,t=wx*vx+wy*vy+wz*vz;
+  if(t<=0||t>max||Math.hypot(wx-vx*t,wy-vy*t,wz-vz*t)>r)return 0;
   for(let q=.3;q<t-1.1;q+=.2)if(ey+vy*q<2&&blocked(x+vx*q,z+vz*q))return 0;
   return t};
  if(shootCult(along,wide))return;
  const cx=village.position.x,cz=VZ-71.3;
  if(!christDead&&(along(cx,3.22,cz,.4)||along(cx,2.65,cz,.5))){
-  christDead=true;const h=alive.userData.head;h.children[1].material.map=shutT;h.children[2].visible=false;h.rotation.set(.75,0,.25);
+  christDead=true;christByGun=wide>0;const h=alive.userData.head;h.children[1].material.map=shutT;h.children[2].visible=false;h.rotation.set(.75,0,.25);
   thought.textContent='Він більше не рухається';setTimeout(()=>thought.textContent='',3000);return}
  let hit=null,best=99;
  for(const g of wEyes){if(!g.userData.open)continue;const t=along(g.position.x,g.position.y,g.position.z,.45);if(t&&t<best){best=t;hit=g}}
@@ -1137,13 +1138,14 @@ menu.addEventListener('click',e=>{
  if(e.target.id!=='go'||chosen||!open||e.target.textContent!=='Почати')return;
  e.stopPropagation();e.target.style.display='none';pick.style.display='flex'},true);
 // Вишка спостереження: дробовик, патрони, бінокль; культисти на галявині
-const TX=0,TZ=62,TY=8,CZ=137,tower=new THREE.Group();tower.position.set(TX,0,TZ);ws.add(tower);
+let TX=1e5,TZ=1e5,CZ=1e5;const TY=8,tower=new THREE.Group();tower.visible=false;ws.add(tower);
 const tb=(w,h,d,c,px,py,pz,p=tower)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),shades(c));m.position.set(px,py,pz);p.add(m);return m};
 const strut=(a,b)=>{const v=new THREE.Vector3(...b).sub(new THREE.Vector3(...a)),m=tb(.16,v.length(),.16,0x2e2218,0,0,0);
  m.position.set(...a).addScaledVector(v,.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize())};
 for(const n of[-2.6,2.6]){for(const k of[-2.6,2.6])strut([n,0,k],[n,TY,k]);strut([n,0,-2.6],[n,TY/2,2.6]);strut([n,TY/2,-2.6],[n,0,2.6]);strut([-2.6,TY/2,n],[2.6,TY,n])}
 for(let i=0;i<24;i++)tb(1.2,.1,.36,0x3a2a1c,4.2,(i+.5)*TY/24-.05,-4.5+i*.3);
 for(const n of[3.6,4.8])strut([n,.9,-4.6],[n,TY+.9,2.6]);tb(2,.2,1,0x34251a,4,TY-.1,3);
+for(const n of[3.6,4.8]){strut([n,0,-4.6],[n,TY,2.6]);for(let i=0;i<=24;i+=3){const h=i*TY/24,sz=-4.5+i*.3;tb(.08,1,.08,0x2e2218,n,h+.45,sz);if(i>5&&i%6===0)strut([n,0,sz],[n,h,sz])}}
 tb(7,.25,7,0x34251a,0,TY-.13,0);
 for(const y of[.55,1.05]){tb(.08,.08,6.8,0x2e2218,-3.4,TY+y,0);tb(.08,.08,5.8,0x2e2218,3.4,TY+y,-.5);for(const n of[-3.4,3.4])tb(6.8,.08,.08,0x2e2218,0,TY+y,n)}
 for(let k=-3.4;k<=3.4;k+=1.13){for(const[a,b]of[[-3.4,k],[k,-3.4],[k,3.4]])tb(.08,1.05,.08,0x2e2218,a,TY+.52,b);if(k<2.3)tb(.08,1.05,.08,0x2e2218,3.4,TY+.52,k)}
@@ -1160,59 +1162,90 @@ const tBin=new THREE.Group();tower.add(tBin);for(const n of[-.07,.07]){const m=m
 tb(.95,.3,2.1,0x4a321f,-2.1,TY+.2,-1.3);tb(.9,.14,2,0x8d8676,-2.1,TY+.42,-1.3);tb(.92,.06,1.3,0x3f5236,-2.1,TY+.51,-1);tb(.7,.12,.4,0xcfc8b6,-2.1,TY+.55,-2.1);
 // полиці з книжками, карта
 for(const y of[.95,1.4]){tb(1.8,.05,.3,0x2e2015,-.2,TY+y,-2.5);for(let i=0;i<13;i++)tb(.09,.24+i%3*.04,.2,[0x7a2a22,0x2a4a6a,0x3a5a34,0x8a6a2a][(i+(y>1?1:0))%4],-.98+i*.12,TY+y+.15+i%3*.02,-2.5)}
-tb(.04,.7,1,0xc2b48c,-2.62,TY+1.3,.6);tb(.05,.04,.5,0x9a2a1a,-2.6,TY+1.35,.6);
+const mapT=tex(g=>{g.fillStyle='#cdbd92';g.fillRect(0,0,256,256);g.lineWidth=2;g.strokeStyle='#8a7a55';for(const[a,b]of[[70,80],[185,170]])for(let r=12;r<70;r+=11){g.beginPath();g.ellipse(a,b,r,r*.7,.4,0,7);g.stroke()}
+ const line=(c,w,p)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();p.forEach((q,i)=>g[i?'lineTo':'moveTo'](...q));g.stroke()};
+ line('#3a6a8a',7,[[0,190],[60,150],[120,160],[160,90],[256,60]]);line('#5a3a1a',3,[[30,256],[90,200],[130,120],[210,40]]);
+ line('#a01010',5,[[196,26],[224,54]]);line('#a01010',5,[[224,26],[196,54]]);g.strokeStyle='#a01010';g.beginPath();g.arc(60,215,18,0,7);g.stroke()});
+tb(.04,.9,1.25,0x3a2718,-2.62,TY+1.35,.6);const map6=mesh(new THREE.PlaneGeometry(1.15,.8),0xffffff,-2.59,TY+1.35,.6,tower);map6.material.map=mapT;map6.rotation.y=Math.PI/2;
 // стіл із рацією, стілець, пічка, ліхтар, розкидані папери
-tb(1.1,.08,.6,0x4a321f,1.8,TY+.8,-2.2);for(const n of[-.5,.5])tb(.08,.78,.5,0x2e2015,1.8+n,TY+.4,-2.2);tb(.4,.25,.2,0x2c3330,1.6,TY+.97,-2.25);tb(.02,.3,.02,0x999999,1.75,TY+1.2,-2.25);
+tb(1.1,.08,.6,0x4a321f,1.8,TY+.8,-2.2);for(const n of[-.5,.5])tb(.08,.78,.5,0x2e2015,1.8+n,TY+.4,-2.2);tb(.56,.32,.24,0x3a4238,1.6,TY+1,-2.27);tb(.6,.03,.27,0x22281f,1.6,TY+1.175,-2.27);for(let i=0;i<6;i++)tb(.22,.014,.01,0x0c0e0c,1.45,TY+.91+i*.034,-2.145);
+tb(.2,.09,.01,0xd8b860,1.73,TY+1.07,-2.145);tb(.006,.08,.012,0xb02018,1.76,TY+1.07,-2.14);for(const a of[1.66,1.8]){const k=mesh(new THREE.CylinderGeometry(.033,.033,.04,12),0x111111,a,TY+.93,-2.13,tower);k.rotation.x=Math.PI/2}
+tb(.014,.5,.014,0xb8bcc0,1.86,TY+1.42,-2.3).rotation.z=-.2;tb(.025,.025,.025,0xff3020,1.5,TY+1.2,-2.2);tb(.09,.06,.14,0x161616,1.2,TY+.87,-2.05);strut([1.22,TY+.87,-2.1],[1.34,TY+.95,-2.25]);
 tb(.3,.03,.22,0x6a2a22,2.1,TY+.86,-2.1);tb(.09,.12,.09,0xd8ccb0,2.2,TY+.9,-2.35);tb(.45,.07,.45,0x3a2718,1.6,TY+.5,-1.5);tb(.45,.55,.07,0x3a2718,1.6,TY+.8,-1.25);
 tb(.6,.7,.6,0x34302c,2.2,TY+.35,.2);tb(.14,1.7,.14,0x26221f,2.35,TY+1.5,.2);tb(.04,.16,.3,0xff6a18,1.88,TY+.35,.2);
 for(const[a,b]of[[.6,.3],[-.8,.9],[.1,1.5],[1,-.6]])tb(.22,.01,.3,0xd8d2c0,a,TY+.02,b).rotation.y=a*3;
 // попередній доглядач
-const keeper=figure(false,tower);keeper.rotation.order='YXZ';keeper.rotation.set(-Math.PI/2,.7,0);keeper.position.set(-.3,TY+.26,-.7);
+const keeper=figure(false,tower);keeper.rotation.order='YXZ';keeper.rotation.set(Math.PI/2,.7,0);keeper.position.set(-.3,TY+.26,-.7);
 const pool9=flat(puddle,1.8,1.8);pool9.rotation.x=-Math.PI/2;pool9.position.set(-.3,TY+.03,-.8);tower.add(pool9);
 // пікап
 const truck=new THREE.Group();truck.position.set(-7,0,-3);truck.rotation.y=.35;tower.add(truck);
-tb(2,.6,4.4,0x6a2f26,0,.8,0,truck);tb(1.9,.8,1.5,0x6a2f26,0,1.5,-.2,truck);tb(1.92,.45,1.3,0x10161c,0,1.6,-.2,truck);tb(1.7,.45,1.52,0x10161c,0,1.6,-.2,truck);tb(1.95,.1,1.55,0x58261f,0,1.95,-.2,truck);
-for(const n of[-.95,.95])tb(.1,.35,1.7,0x6a2f26,n,1.25,1.35,truck);tb(2,.35,.1,0x6a2f26,0,1.25,2.2,truck);
-for(const n of[-.7,.7]){tb(.3,.18,.05,0xd8d0a0,n,.9,-2.22,truck);for(const k of[-1.45,1.45]){const w=mesh(new THREE.CylinderGeometry(.45,.45,.3,14),0x0c0c0c,n*1.45,.45,k,truck);w.rotation.z=Math.PI/2}}
+const cp=(w,h,d,c,a,b,e)=>tb(w,h,d,c,a,b,e,truck),pred=0x6a2f26,dred=0x4a1f1a,glass=0x14222c,chrome=0x8a8e92;
+cp(1.7,.2,4.5,0x151515,0,.6,0);cp(1.9,.55,1.35,pred,0,.98,-1.6);cp(1.7,.06,1.25,dred,0,1.28,-1.6);
+cp(1.95,.6,1.5,pred,0,1,-.2);for(const n of[-.93,.93]){for(const e of[-.82,.42])cp(.07,.62,.08,dred,n,1.6,e);cp(.03,.52,1.15,glass,n*.99,1.58,-.2);cp(.04,.04,.3,chrome,n*1.06,1.18,.05);cp(.16,.2,.08,dred,n*1.14,1.42,-.95)}
+cp(1.82,.6,.04,glass,0,1.6,-.88).rotation.x=.25;cp(1.8,.5,.04,glass,0,1.6,.45);cp(1.92,.1,1.3,pred,0,1.95,-.15);
+cp(1.9,.1,1.8,dred,0,.74,1.45);for(const n of[-.95,.95]){cp(.1,.55,1.8,pred,n,1.03,1.45);cp(.14,.05,1.82,dred,n,1.33,1.45)}cp(2,.55,.1,pred,0,1.03,2.36);cp(.3,.05,.03,chrome,0,1.15,2.42);
+cp(1.3,.34,.05,0x101010,0,.98,-2.3);for(let i=0;i<4;i++)cp(1.26,.025,.02,chrome,0,.86+i*.08,-2.33);
+for(const e of[-2.38,2.45])cp(2.05,.18,.16,chrome,0,.66,e);
+for(const n of[-.78,.78]){cp(.28,.2,.05,0xf0e8b0,n,1.02,-2.3);cp(.16,.28,.04,0xa01810,n*1.12,1.05,2.43);
+ for(const e of[-1.55,1.5]){cp(.34,.14,1.15,dred,n*1.3,.98,e);for(const[r,w,c]of[[.46,.32,0x0b0b0b],[.2,.34,chrome]]){const m=mesh(new THREE.CylinderGeometry(r,r,w,18),c,n*1.3,.46,e,truck);m.rotation.z=Math.PI/2}}}
 // дерева навколо галявини культистів
-for(let i=0;i<90;i++){const a=rnd(i,1,9)*6.283,r=6+rnd(i,2,9)*16,px=Math.sin(a)*r,pz=CZ+Math.cos(a)*r,k=.7+rnd(i,3,9)*.6;
- if(Math.abs(px)<5&&pz<CZ)continue;
- mesh(trunk,0x553b27,px,k,pz,ws).scale.setScalar(k);mesh(crown,0x2c5e36,px,3.6*k,pz,ws).scale.setScalar(k)}
+const grove=new THREE.Group();ws.add(grove);grove.visible=false;
+for(let i=0;i<90;i++){const a=rnd(i,1,9)*6.283,r=6+rnd(i,2,9)*16,px=Math.sin(a)*r,pz=Math.cos(a)*r,k=.7+rnd(i,3,9)*.6;
+ if(Math.abs(px)<5&&pz<0)continue;
+ mesh(trunk,0x553b27,px,k,pz,grove).scale.setScalar(k);mesh(crown,0x2c5e36,px,3.6*k,pz,grove).scale.setScalar(k)}
 ART.b='<svg viewBox="0 0 40 40" width="100%"><circle cx="11" cy="24" r="8" fill="#555a60"/><circle cx="29" cy="24" r="8" fill="#555a60"/><path d="M7 12h8v10H7zm18 0h8v10h-8zM15 18h10v5H15z" fill="#555a60"/></svg>';
 // галявина: символ і свічки без тіла, навколо культисти
-const site=new THREE.Group();site.position.set(0,0,CZ);site.userData.flames=[];ws.add(site);
+const site=new THREE.Group();site.userData.flames=[];ws.add(site);
 const sym8=flat(symT,4.6,4.6);sym8.rotation.x=-Math.PI/2;sym8.position.y=.03;site.add(sym8);candles(site);
-const hoodT=tex(g=>{g.fillStyle='#a79c85';g.fillRect(0,0,256,256);blots(g,['#948a75','#b5ab94'],90,22)});
+const hoodT=tex(g=>{g.fillStyle='#a79c85';g.fillRect(0,0,256,256);for(let i=0;i<16;i++){const a=i*16,q=g.createLinearGradient(a,0,a+16,0);q.addColorStop(0,'rgba(40,30,20,.45)');q.addColorStop(.6,'rgba(255,245,220,.12)');q.addColorStop(1,'rgba(40,30,20,.3)');g.fillStyle=q;g.fillRect(a,0,16,256)}blots(g,['rgba(70,55,35,.35)'],60,16)});
 const faceT=tex(g=>{g.fillStyle='#a79c85';g.fillRect(0,0,256,256);g.strokeStyle='#f4ead0';g.lineWidth=12;g.beginPath();g.arc(128,110,72,0,7);g.stroke();
  g.beginPath();for(let i=0;i<=5;i++){const a=Math.PI/2+i*Math.PI*.8;g[i?'lineTo':'moveTo'](128+Math.cos(a)*68,110+Math.sin(a)*68)}g.stroke()});
 function cultist(){const g=new THREE.Group();ws.add(g);
  const part=(geo,c,px,py,pz,map,p=g)=>{const m=mesh(geo,c,px,py,pz,p);if(map){m.material.map=map;m.material.color.set(0xffffff)}return m};
  const pivot=(px,py)=>{const q=new THREE.Group();q.position.set(px,py,0);g.add(q);return q};
- part(new THREE.CylinderGeometry(.24,.42,.95,10),0,0,1.05,0,hoodT);part(new THREE.CylinderGeometry(.14,.42,.4,10),0,0,1.47,0,hoodT);
- part(new THREE.SphereGeometry(.21,12,10),0,0,1.78,0,hoodT);part(new THREE.PlaneGeometry(.3,.36),0,0,1.75,.215,faceT);
- for(const n of[-1,1]){const h=part(new THREE.ConeGeometry(.08,.46,8),0,n*.17,2.05,0,hoodT);h.rotation.z=-n*.4}
- part(new THREE.CylinderGeometry(.34,.36,.09,10),0x2a2018,0,.9,0);
+ const lathe=p=>new THREE.LatheGeometry(p.map(q=>new THREE.Vector2(...q)),20);
+ part(lathe([[.44,.38],[.34,.7],[.25,.98],[.29,1.3],[.3,1.45],[.12,1.58]]),0,0,0,0,hoodT);
+ part(lathe([[.52,1.2],[.44,1.36],[.27,1.55],[.13,1.62]]),0,0,0,0,hoodT).scale.z=.75;
+ part(lathe([[.2,1.58],[.235,1.75],[.21,1.9],[.12,2],[.01,2.04]]),0,0,0,0,hoodT);
+ part(new THREE.PlaneGeometry(.29,.34),0,0,1.8,.243,faceT);part(new THREE.ConeGeometry(.15,.5,3),0,0,1.42,.3,hoodT).rotation.x=Math.PI;
+ for(const n of[-1,1]){part(new THREE.CylinderGeometry(.055,.09,.26,8),0,n*.17,2.02,0,hoodT).rotation.z=-n*.5;part(new THREE.ConeGeometry(.055,.3,8),0,n*.27,2.25,0,hoodT).rotation.z=-n*.2}
+ part(new THREE.CylinderGeometry(.27,.275,.08,20),0x2a2018,0,.98,0);
+ for(let i=0;i<9;i++)part(new THREE.TorusGeometry(.035,.01,6,10),0xc8c0a8,(i-4)*.06,.93-Math.sin(i/8*Math.PI)*.07,.3);
+ for(let i=0;i<4;i++)part(new THREE.TorusGeometry(.11,.018,8,18),0x9a7a44,-.3,.8-i*.03,.1+i*.015).rotation.y=-.9;
  const legs=[-1,1].map(n=>{const q=pivot(n*.14,.75);part(new THREE.BoxGeometry(.16,.72,.18),0x8a8068,0,-.36,0,null,q);part(new THREE.BoxGeometry(.17,.09,.28),0x241a12,0,-.71,.05,null,q);return q});
  const arms=[-1,1].map(n=>{const q=pivot(n*.34,1.45);part(new THREE.BoxGeometry(.14,.68,.16),0,0,-.32,0,hoodT,q);part(new THREE.BoxGeometry(.09,.1,.1),0x7a5a48,0,-.69,0,null,q);
   if(n>0){part(new THREE.BoxGeometry(.05,.05,.16),0x3a2414,0,-.69,.1,null,q);part(new THREE.BoxGeometry(.02,.07,.34),0xd8dde0,0,-.69,.33,null,q)}return q});
  g.userData={legs,arms};return g}
 let level=0,binoc=false,looking=false,shellBox=null,cult=[],alarm=false,gaze=0,dying=0;
 function resetTower(){level=0;binoc=looking=alarm=false;gaze=dying=0;shellBox=null;tGun.visible=tBin.visible=true;shells.forEach(m=>m.visible=true);
- for(const c of cult)ws.remove(c.g);cult=[];const n=6+(Math.random()*3|0);
+ for(const c of cult)ws.remove(c.g);cult=[];const n=8;christByGun=false;hasKeys=false;keys6.visible=false;
  for(let i=0;i<n;i++){const a=i/n*6.283,g=cultist();g.position.set(Math.sin(a)*3.2,0,CZ+Math.cos(a)*3.2);g.rotation.y=a+Math.PI;cult.push({g,dead:false,t:0,w:0,i:0})}}
 const at=(px,pz,r)=>Math.hypot(x-px,z-pz)<r;
+let christByGun=false,hasKeys=false;
+function placeTower(px,pz){TX=px;TZ=pz;CZ=pz+75;tower.visible=grove.visible=px<1e4;tower.position.set(px,0,pz);grove.position.set(px,0,CZ);site.position.set(px,0,CZ);
+ cult.forEach((c,i)=>{const a=i/8*6.283;c.g.position.set(px+Math.sin(a)*3.2,0,CZ+Math.cos(a)*3.2);c.i=0})}
+const keys6=new THREE.Group();ws.add(keys6);keys6.visible=false;
+mesh(new THREE.TorusGeometry(.09,.018,8,16),0xffd860,0,0,0,keys6).rotation.x=Math.PI/2;for(const n of[-.04,.05]){mesh(new THREE.BoxGeometry(.035,.02,.2),0xe8e8d0,n,0,.17,keys6).rotation.y=n*4}
+ART.k='<svg viewBox="0 0 40 40" width="100%"><circle cx="13" cy="20" r="7" fill="none" stroke="#e8c860" stroke-width="4"/><path d="M19 18h17v4h-3v5h-4v-5h-3v4h-3v-4h-4z" fill="#e8c860"/></svg>';
+// світло вишки, яке видно здалеку
+const glowT=tex(g=>{const q=g.createRadialGradient(128,128,4,128,128,128);q.addColorStop(0,'rgba(255,220,130,1)');q.addColorStop(.3,'rgba(255,190,80,.5)');q.addColorStop(1,'rgba(255,170,60,0)');g.clearRect(0,0,256,256);g.fillStyle=q;g.fillRect(0,0,256,256)});
+const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,transparent:true,fog:false,depthWrite:false}));glow.position.set(0,TY+1.6,0);glow.scale.set(9,6,1);tower.add(glow);
 function towerChoice(){
  if(!woods||dying)return null;
+ if(keys6.visible&&at(keys6.position.x,keys6.position.z,1.7))return'key';
+ if(level<1&&at(TX-7,TZ-3,3.6))return'car';
  if(level<TY-.5)return null;
- if((!rifle||(rifleAmmo<2&&(shellBox??8)>0))&&at(TX-1.6,TZ+1.6,1.7))return'gun';
+ if((!rifle||(rifleAmmo<2&&(shellBox??6)>0))&&at(TX-1.6,TZ+1.6,1.7))return'gun';
  if(!binoc&&at(TX-.9,TZ+1.9,1.7))return'bin';
  return null}
-const towerHint=()=>({up:'Піднятися на вишку (E)',gun:rifle?'Взяти патрони (E)':'Взяти дробовик і патрони (E)',bin:'Взяти бінокль (E)',down:'Спуститися (E)'})[towerChoice()]||(looking?'Прибрати бінокль (E)':'');
+const towerHint=()=>({key:'Взяти ключі (E)',car:hasKeys?'Пікап: сісти поки не можна':'Пікап замкнений',up:'Піднятися на вишку (E)',gun:rifle?'Взяти патрони (E)':'Взяти дробовик і патрони (E)',bin:'Взяти бінокль (E)',down:'Спуститися (E)'})[towerChoice()]||(looking?'Прибрати бінокль (E)':'');
 function towerAct(){
  const c=towerChoice();
  if(!c){if(looking){looking=false;return true}return false}
+ if(c==='key'){hasKeys=true;keys6.visible=false;thought.textContent='Ключі від пікапа';setTimeout(()=>thought.textContent='',3000)}
+ if(c==='car'){thought.textContent=hasKeys?'Поки що не заводиться':'Замкнено';setTimeout(()=>thought.textContent='',2500)}
  if(c==='bin'){binoc=true;tBin.visible=false}
- if(c==='gun'){if(!rifle){rifle=rifleOn=true;rifleAmmo=0;wallGun.visible=tGun.visible=false;armed=aiming=false}
+ if(c==='gun'){if(!rifle){rifle=rifleOn=true;rifleAmmo=2;wallGun.visible=tGun.visible=false;armed=aiming=false}
   const k=Math.min(2-rifleAmmo,shellBox);rifleAmmo+=k;shellBox-=k;shells.forEach((m,i)=>m.visible=i<shellBox);
   thought.textContent='У дробовику: '+rifleAmmo+'. На столі: '+shellBox;setTimeout(()=>thought.textContent='',3000)}
  step(false);return true}
@@ -1231,30 +1264,36 @@ function floorAt(px,pz){
  const leg=Math.abs(Math.abs(a)-2.6)<.45&&Math.abs(Math.abs(b)-2.6)<.45,car=Math.hypot(a+7,b+3)<2.2;
  return leg||car||blocked(px,pz)?null:0}
 function shootCult(along,wide){
- for(const c of cult)if(!c.dead&&(along(c.g.position.x,c.g.position.y+1.35,c.g.position.z,.45+wide)||along(c.g.position.x,c.g.position.y+.7,c.g.position.z,.45+wide))){c.dead=true;thud();return true}
+ let hit=null,best=1e9;
+ for(const c of cult){if(c.dead)continue;const p=c.g.position;
+  for(const h of[.3,.7,1.1,1.5,1.9,2.2]){const t=along(p.x,p.y+h,p.z,.5+wide,90);if(t&&t<best){best=t;hit=c}}}
+ if(hit){hit.dead=true;thud();if(cult.every(k=>k.dead)){keys6.position.set(hit.g.position.x,hit.g.position.y+.06,hit.g.position.z);keys6.visible=true}return true}
  return false}
 function liveTower(dt){
- if(level>TY-.5&&shellBox===null)shellBox=rifle?8:6;
+ if(level>TY-.5&&shellBox===null)shellBox=christByGun?7:6;
  wc.fov=looking?16:75;ws.fog.near=looking?20:3;ws.fog.far=looking?170:level>4?11:44;
  if(looking)torchLight.style.background='radial-gradient(circle at 50% 50%,transparent 38vmin,#000 44vmin)';
  wc.updateProjectionMatrix();
+ const vis=looking||alarm;site.visible=vis;for(const c of cult)c.g.visible=vis;
+ const td=Math.hypot(x-TX,z-TZ);glow.visible=td>16&&td<95;
+ if(vis)gloom.style.opacity=Math.max(+gloom.style.opacity,Math.max(0,Math.min(1,(11-Math.hypot(x-TX,z-CZ))/8))*.75);
  for(const fl of site.userData.flames)fl.scale.y=1.9+Math.random()*.7;
  if(!on)return;
  // помічають, коли ви навели на них бінокль
- if(looking&&!alarm){const vx=-x,vy=1-(level+1.65),vz=CZ-z,l=Math.hypot(vx,vy,vz),cp=Math.cos(pitch);
+ if(looking&&!alarm){const vx=TX-x,vy=1-(level+1.65),vz=CZ-z,l=Math.hypot(vx,vy,vz),cp=Math.cos(pitch);
   gaze=(-Math.sin(yaw)*cp*vx+Math.sin(pitch)*vy-Math.cos(yaw)*cp*vz)/l>.992?gaze+dt:0;
   if(gaze>.8){alarm=true;thud();thought.textContent='Вони тебе побачили…';setTimeout(()=>thought.textContent='',3000)}}
  for(const c of cult){const p=c.g.position;
   if(c.dead){if(c.t<1){c.t=Math.min(1,c.t+dt*2);c.g.rotation.x=-1.5*c.t}continue}
   if(!alarm||dying)continue;
   // шлях нагору: низ сходів, верх, двері кабіни
-  const way=[[4.2,-5,0],[4.2,3,TY],[3,1.95,TY],[2.1,1.95,TY]],up=level>.5;
+  const way=[[4.2,-5,0],[4.2,3,TY],[3,1.95,TY],[2.1,1.95,TY]],up=level>.5,need=!up?0:level<TY-.5?1:4;
   let gx=x,gz=z,q=null;
-  if(up&&c.i<4)q=way[c.i];else if(!up&&c.i>0)q=way[c.i-1];
+  if(c.i<need)q=way[c.i];else if(c.i>need)q=way[c.i-1];
   if(q){gx=TX+q[0];gz=TZ+q[1]}
   const vx=gx-p.x,vz=gz-p.z,l=Math.hypot(vx,vz)||1,v=Math.min(l,3*dt);p.x+=vx/l*v;p.z+=vz/l*v;
-  if(q&&l<.25)c.i+=up?1:-1;
-  if(Math.abs(p.x-TX-4.2)<.5&&c.i>0&&c.i<3)p.y=Math.max(0,Math.min(1,(p.z-TZ+4.5)/7.2))*TY;
+  if(q&&l<.25)c.i+=c.i<need?1:-1;
+  if(Math.abs(p.x-TX-4.2)<.5&&c.i>0&&c.i<4)p.y=Math.max(0,Math.min(1,(p.z-TZ+4.5)/7.2))*TY;
   c.w+=v*4;const sw=Math.sin(c.w)*.75;
   c.g.userData.legs.forEach((m,i)=>m.rotation.x=i?sw:-sw);
   c.g.userData.arms.forEach((m,i)=>m.rotation.x=i?-1.1+Math.sin(c.w*.5)*.25:sw*.8);
